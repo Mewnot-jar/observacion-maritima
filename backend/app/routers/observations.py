@@ -8,9 +8,9 @@ import uuid as uuid_lib
 
 from app.database import get_db
 from app.models import Observation, Species, Profile, Media
-from app.schemas import ObservationOut, ObservationCreate, MediaOut, ObservationModeration, ModerationStatusOut
+from app.schemas import ObservationOut, ObservationCreate, MediaOut, ObservationModeration, ModerationStatusOut, ObservationUpdate
 from app.auth import get_current_user, CurrentUser, require_moderator
-from app.storage import upload_photo, get_public_url
+from app.storage import upload_photo, get_public_url, delete_photos
 
 router = APIRouter(prefix="/api/observations", tags=["observations"])
 
@@ -48,6 +48,8 @@ def list_observations(db: Session = Depends(get_db)):
             is_alert=obs.is_alert,
             is_verified=obs.is_verified,
             notes=obs.notes,
+            species_id=obs.species_id,
+            is_hidden=obs.is_hidden,
             media=[
                 MediaOut(id=m.id, url=get_public_url(m.storage_path), media_type=m.media_type)
                 for m in media_by_observation.get(obs.id, [])
@@ -76,6 +78,7 @@ def create_observation(
         confidence_level=payload.confidence_level,
         conditions=payload.conditions,
         notes=payload.notes,
+        is_hidden=payload.is_hidden,
         is_alert=payload.is_alert,
     )
     db.add(observation)
@@ -101,7 +104,56 @@ def create_observation(
         is_alert=observation.is_alert,
         is_verified=observation.is_verified,
         notes=observation.notes,
+        species_id=observation.species_id,
+        is_hidden=observation.is_hidden,
     )
+
+@router.get("/mine", response_model=list[ObservationOut])
+def list_my_observations(
+    current_user: CurrentUser = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    results = (
+        db.query(Observation, Species.common_name, Species.scientific_name)
+        .outerjoin(Species, Observation.species_id == Species.id)
+        .filter(Observation.user_id == uuid_lib.UUID(current_user.id))
+        .order_by(Observation.observed_at.desc())
+        .all()
+    )
+
+    observation_ids = [obs.id for obs, _, _ in results]
+    media_by_observation: dict[uuid_lib.UUID, list[Media]] = defaultdict(list)
+    if observation_ids:
+        for m in db.query(Media).filter(Media.observation_id.in_(observation_ids)).all():
+            media_by_observation[m.observation_id].append(m)
+
+    out = []
+    for obs, species_name, species_scientific in results:
+        point = to_shape(obs.location)
+        out.append(ObservationOut(
+            id=obs.id,
+            species_common_name=species_name,
+            species_scientific_name=species_scientific,
+            species_id=obs.species_id,
+            category=obs.category,
+            observed_at=obs.observed_at,
+            latitude=point.y,
+            longitude=point.x,
+            location_name=obs.location_name,
+            individual_count=obs.individual_count,
+            behavior=obs.behavior,
+            confidence_level=obs.confidence_level,
+            is_alert=obs.is_alert,
+            is_verified=obs.is_verified,
+            is_hidden=obs.is_hidden,
+            notes=obs.notes,
+            media=[
+                MediaOut(id=m.id, url=get_public_url(m.storage_path), media_type=m.media_type)
+                for m in media_by_observation.get(obs.id, [])
+            ],
+        ))
+    return out
+
 @router.get("/{observation_id}", response_model=ObservationOut)
 def get_observation(observation_id: uuid_lib.UUID, db: Session = Depends(get_db)):
     result = (
@@ -135,6 +187,8 @@ def get_observation(observation_id: uuid_lib.UUID, db: Session = Depends(get_db)
         is_alert=obs.is_alert,
         is_verified=obs.is_verified,
         notes=obs.notes,
+        species_id=obs.species_id,
+        is_hidden=obs.is_hidden,
         reporter_name=reporter_name,
         media=[
             MediaOut(id=m.id, url=get_public_url(m.storage_path), media_type=m.media_type)
@@ -199,3 +253,81 @@ def moderate_observation(
     db.refresh(observation)
 
     return ModerationStatusOut(is_hidden=observation.is_hidden, is_verified=observation.is_verified)
+
+@router.patch("/{observation_id}", response_model=ObservationOut)
+def update_observation(
+    observation_id: uuid_lib.UUID,
+    payload: ObservationUpdate,
+    current_user: CurrentUser = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    observation = db.query(Observation).filter(Observation.id == observation_id).first()
+    if not observation:
+        raise HTTPException(status_code=404, detail="Observación no encontrada")
+    if str(observation.user_id) != current_user.id:
+        raise HTTPException(status_code=403, detail="No puedes editar una observación que no es tuya")
+
+    update_data = payload.model_dump(exclude_unset=True) 
+
+    if "latitude" in update_data or "longitude" in update_data:
+        lat = update_data.pop("latitude", None)
+        lng = update_data.pop("longitude", None)
+        current_point = to_shape(observation.location)
+        new_lat = lat if lat is not None else current_point.y
+        new_lng = lng if lng is not None else current_point.x
+        observation.location = from_shape(Point(new_lng, new_lat), srid=4326)
+
+    for field, value in update_data.items():
+        setattr(observation, field, value)
+
+    db.commit()
+    db.refresh(observation)
+
+    species_name = species_scientific = None
+    if observation.species_id:
+        species = db.query(Species).filter(Species.id == observation.species_id).first()
+        if species:
+            species_name = species.common_name
+            species_scientific = species.scientific_name
+
+    point = to_shape(observation.location)
+    media_rows = db.query(Media).filter(Media.observation_id == observation.id).all()
+
+    return ObservationOut(
+        id=observation.id,
+        species_common_name=species_name,
+        species_scientific_name=species_scientific,
+        species_id=observation.species_id,
+        category=observation.category,
+        observed_at=observation.observed_at,
+        latitude=point.y,
+        longitude=point.x,
+        location_name=observation.location_name,
+        individual_count=observation.individual_count,
+        behavior=observation.behavior,
+        confidence_level=observation.confidence_level,
+        is_alert=observation.is_alert,
+        is_verified=observation.is_verified,
+        is_hidden=observation.is_hidden,
+        notes=observation.notes,
+        media=[MediaOut(id=m.id, url=get_public_url(m.storage_path), media_type=m.media_type) for m in media_rows],
+    )
+
+
+@router.delete("/{observation_id}", status_code=204)
+def delete_observation(
+    observation_id: uuid_lib.UUID,
+    current_user: CurrentUser = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    observation = db.query(Observation).filter(Observation.id == observation_id).first()
+    if not observation:
+        raise HTTPException(status_code=404, detail="Observación no encontrada")
+    if str(observation.user_id) != current_user.id:
+        raise HTTPException(status_code=403, detail="No puedes eliminar una observación que no es tuya")
+
+    media_rows = db.query(Media).filter(Media.observation_id == observation_id).all()
+    delete_photos([m.storage_path for m in media_rows])
+
+    db.delete(observation)
+    db.commit()

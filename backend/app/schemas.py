@@ -27,6 +27,8 @@ class ObservationOut(BaseModel):
     is_alert: bool
     is_verified: bool
     notes: Optional[str] = None
+    species_id: Optional[uuid.UUID] = None
+    is_hidden: bool = False
     reporter_name: Optional[str] = None
     media: list[MediaOut] = []
 
@@ -45,6 +47,20 @@ class ObservationCreate(BaseModel):
     conditions: Optional[dict] = None
     notes: Optional[str] = None
     is_alert: bool = False
+
+class ObservationUpdate(BaseModel):
+    species_id: Optional[uuid.UUID] = None
+    category: Optional[str] = None
+    observed_at: Optional[datetime] = None
+    latitude: Optional[float] = None
+    longitude: Optional[float] = None
+    location_name: Optional[str] = None
+    individual_count: Optional[str] = None
+    behavior: Optional[str] = None
+    confidence_level: Optional[str] = None
+    conditions: Optional[dict] = None
+    notes: Optional[str] = None
+    is_alert: Optional[bool] = None
 
 class SpeciesOut(BaseModel):
     id: uuid.UUID

@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import { createClient } from "@/lib/supabase/client";
 import { useAuth } from "@/lib/auth-context";
+import Link from "next/link";
 
 const supabase = createClient();
 
@@ -38,9 +39,9 @@ export function AuthStatus() {
 
   return (
     <div className="flex min-w-0 items-center gap-2">
-      <span className="min-w-0 max-w-[140px] truncate text-sm text-ink-muted" title={label}>
+      <Link href="/perfil" className="min-w-0 max-w-[140px] truncate text-sm text-ink-muted" title={label}>
         {label}
-      </span>
+      </Link>
       <button onClick={() => supabase.auth.signOut()} className="flex-shrink-0 text-sm font-semibold text-accent">
         Salir
       </button>

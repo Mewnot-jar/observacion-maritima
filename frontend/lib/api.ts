@@ -4,6 +4,7 @@ export type Observation = {
     id: string;
     species_common_name: string | null;
     species_scientific_name: string | null; 
+    species_id: string | null;
     category: string | null;
     observed_at: string;
     latitude: number;
@@ -14,6 +15,7 @@ export type Observation = {
     confidence_level: string;
     is_alert: boolean;
     is_verified: boolean;
+    is_hidden: boolean; 
     notes: string | null;
     reporter_name: string | null; 
     media: { id: string; url: string; media_type: string }[];
