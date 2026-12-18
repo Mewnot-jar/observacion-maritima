@@ -51,7 +51,7 @@ export function BottomNav() {
       </Link>
     );
   }
-
+  if (pathname === "/nueva" || pathname.endsWith("/editar")) return null;
   return (
     <nav className="fixed inset-x-0 bottom-0 z-10 h-[72px] border-t border-hairline bg-surface lg:hidden">
       {/* 5 columnas iguales: 2 ítems, botón "+", 2 ítems */}

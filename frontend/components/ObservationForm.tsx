@@ -198,39 +198,6 @@ export function ObservationForm({
 
   return (
     <form onSubmit={handleSubmit} className="flex flex-col gap-5">
-      {mode === "create" && (
-        <div className="flex flex-col gap-2">
-          <label className="text-xs font-semibold uppercase tracking-wide text-ink-muted">
-            Fotos (opcional)
-          </label>
-          <label className="flex h-28 cursor-pointer flex-col items-center justify-center gap-1.5 rounded-xl border-[1.5px] border-dashed border-hairline bg-paper-alt">
-            <CameraIcon />
-            <span className="text-xs text-ink-faint">
-              Toca para agregar fotos
-            </span>
-            <input
-              type="file"
-              accept="image/jpeg,image/png,image/webp"
-              multiple
-              onChange={(e) => setPhotos(Array.from(e.target.files ?? []))}
-              className="hidden"
-            />
-          </label>
-          {photos.length > 0 && (
-            <div className="flex gap-2 overflow-x-auto">
-              {photos.map((file, i) => (
-                <img
-                  key={i}
-                  src={URL.createObjectURL(file)}
-                  alt=""
-                  className="h-14 w-14 flex-shrink-0 rounded-lg object-cover"
-                />
-              ))}
-            </div>
-          )}
-        </div>
-      )}
-
       {/* Categoría */}
       <fieldset className="flex flex-col">
         <legend className={`${LABEL} mb-2`}>Categoría</legend>
@@ -260,7 +227,7 @@ export function ObservationForm({
       {/* Ubicación: mapa con pin, ayuda, botón y nombre del lugar */}
       <div className="flex flex-col gap-2">
         <span className={LABEL}>Ubicación</span>
-        <div className="h-40 overflow-hidden rounded-xl border border-ink lg:h-64">
+        <div className="isolate h-40 overflow-hidden rounded-xl border border-ink lg:h-64">
           <LocationPicker position={position} onChange={setPosition} />
         </div>
         <div className="flex items-center justify-between gap-3">
@@ -314,83 +281,138 @@ export function ObservationForm({
           ))}
         </div>
       </fieldset>
-
-      <div className="flex flex-col gap-2">
-        <label className="text-xs font-semibold uppercase tracking-wide text-ink-muted">
-          Comportamiento (opcional)
-        </label>
-        <input
-          type="text"
-          placeholder="Ej: alimentándose, en reposo, migrando…"
-          value={behavior}
-          onChange={(e) => setBehavior(e.target.value)}
-          className="rounded-lg border border-hairline bg-white px-4 py-3 text-sm text-ink"
-        />
-      </div>
-
-      <div className="flex flex-col gap-2">
-        <label className="text-xs font-semibold uppercase tracking-wide text-ink-muted">
-          Nivel de confianza
-        </label>
-        <div className="flex gap-2">
-          {CONFIDENCE_LEVELS.map((c) => (
+      {/* Nivel de confianza: control segmentado de tres opciones */}
+      <fieldset className="flex flex-col">
+        <legend className={`${LABEL} mb-2`}>Nivel de confianza</legend>
+        <div
+          role="radiogroup"
+          className="flex overflow-hidden rounded-[10px] border border-ink"
+        >
+          {CONFIDENCE_LEVELS.map((c, i) => (
             <button
               key={c.value}
               type="button"
+              role="radio"
+              aria-checked={confidenceLevel === c.value}
               onClick={() => setConfidenceLevel(c.value)}
-              className={`flex-1 rounded-full px-2 py-2 text-xs ${
+              className={`min-h-[44px] flex-1 px-1 text-[13px] leading-tight ${
+                i > 0 ? "border-l border-ink" : ""
+              } ${
                 confidenceLevel === c.value
-                  ? "bg-accent font-semibold text-paper"
-                  : "border border-hairline bg-white text-ink-muted"
+                  ? "bg-ink font-semibold text-surface"
+                  : "bg-transparent font-medium text-ink"
               }`}
             >
               {c.label}
             </button>
           ))}
         </div>
-      </div>
+      </fieldset>
 
-      <div className="flex items-center justify-between rounded-xl border border-hairline bg-white p-4">
-        <span className="text-sm text-ink">¿Está varado, herido o muerto?</span>
-        <button
-          type="button"
-          role="switch"
-          aria-checked={isAlert}
-          onClick={() => setIsAlert(!isAlert)}
-          className={`relative h-6 w-10 flex-shrink-0 rounded-full transition-colors ${isAlert ? "bg-alert" : "bg-hairline"}`}
-        >
-          <span
-            className={`absolute top-1 h-4 w-4 rounded-full bg-white shadow transition-transform ${isAlert ? "translate-x-5" : "translate-x-1"}`}
-          />
-        </button>
-      </div>
+      {/* Comportamiento */}
+      <label className="flex flex-col gap-2">
+        <span className={LABEL}>
+          Comportamiento{" "}
+          <span className="font-normal text-muted">(opcional)</span>
+        </span>
+        <input
+          type="text"
+          placeholder="Ej: alimentándose, en reposo, migrando…"
+          value={behavior}
+          onChange={(e) => setBehavior(e.target.value)}
+          className={INPUT}
+        />
+      </label>
 
-      <div className="flex flex-col gap-2">
-        <label className="text-xs font-semibold uppercase tracking-wide text-ink-muted">
-          Notas (opcional)
-        </label>
+      {/* Fotos: solo al crear. El input real está oculto pero sigue siendo accesible con teclado */}
+      {mode === "create" && (
+        <div className="flex flex-col gap-2">
+          <span className={LABEL}>
+            Fotos <span className="font-normal text-muted">(opcional)</span>
+          </span>
+          <label className="flex min-h-[96px] cursor-pointer flex-col items-center justify-center gap-1.5 rounded-xl border-[1.5px] border-dashed border-ink px-3 text-ink focus-within:outline-3 focus-within:outline-offset-2 focus-within:outline-alert">
+            <CameraIcon />
+            <span className="text-sm font-semibold">Agregar fotos</span>
+            <input
+              type="file"
+              accept="image/jpeg,image/png,image/webp"
+              multiple
+              onChange={(e) => setPhotos(Array.from(e.target.files ?? []))}
+              className="sr-only"
+            />
+          </label>
+          <span className="text-xs text-muted">
+            JPEG, PNG o WebP · máximo 8 MB cada una
+          </span>
+          {photos.length > 0 && (
+            <div className="flex gap-2 overflow-x-auto">
+              {photos.map((file, i) => (
+                <img
+                  key={i}
+                  src={URL.createObjectURL(file)}
+                  alt=""
+                  className="h-14 w-14 flex-shrink-0 rounded-lg object-cover"
+                />
+              ))}
+            </div>
+          )}
+        </div>
+      )}
+
+      {/* Notas */}
+      <label className="flex flex-col gap-2">
+        <span className={LABEL}>
+          Notas <span className="font-normal text-muted">(opcional)</span>
+        </span>
         <textarea
           rows={3}
           placeholder="Cuéntanos algo más sobre lo que viste…"
           value={notes}
           onChange={(e) => setNotes(e.target.value)}
-          className="resize-none rounded-lg border border-hairline bg-white px-4 py-3 text-sm text-ink"
+          className="w-full resize-none rounded-[10px] border border-faint bg-white px-3.5 py-3 text-[15px] text-ink placeholder:text-faint"
         />
+      </label>
+
+      {/* Alerta: casilla dentro de una caja naranja clara */}
+      <label className="flex cursor-pointer items-start gap-3 rounded-xl border border-alert bg-alert-tint p-3.5">
+        <input
+          type="checkbox"
+          checked={isAlert}
+          onChange={(e) => setIsAlert(e.target.checked)}
+          className="mt-0.5 h-5 w-5 flex-shrink-0 accent-alert"
+        />
+        <span className="flex flex-col gap-0.5">
+          <span className="text-[15px] font-semibold text-alert-text">
+            Es una alerta
+          </span>
+          <span className="text-[13px] leading-4 text-alert-text">
+            Animal varado, herido o muerto. No te acerques ni lo toques.
+          </span>
+        </span>
+      </label>
+
+      {/* Barra fija abajo con el error y el botón de enviar (en escritorio queda en el flujo normal) */}
+      <div className="sticky bottom-0 z-10 -mx-5 border-t border-hairline bg-surface px-5 py-3 lg:static lg:mx-0 lg:border-0 lg:bg-transparent lg:px-0">
+        {error && (
+          <p
+            role="alert"
+            className="mb-2 text-sm font-semibold text-alert-text"
+          >
+            {error}
+          </p>
+        )}
+        <button
+          type="submit"
+          disabled={submitting}
+          className="h-[52px] w-full rounded-xl bg-ink text-base font-semibold text-surface disabled:opacity-60"
+        >
+          {submitting
+            ? "Guardando…"
+            : mode === "create"
+              ? "Publicar avistamiento"
+              : "Guardar cambios"}
+        </button>
       </div>
-
-      {error && <p className="text-sm text-alert">{error}</p>}
-
-      <button
-        type="submit"
-        disabled={submitting}
-        className="rounded-xl bg-accent px-4 py-3.5 text-sm font-semibold text-paper disabled:opacity-60"
-      >
-        {submitting
-          ? "Guardando…"
-          : mode === "create"
-            ? "Publicar observación"
-            : "Guardar cambios"}
-      </button>
     </form>
   );
 }
@@ -402,7 +424,7 @@ function CameraIcon() {
       height="22"
       viewBox="0 0 24 24"
       fill="none"
-      stroke="#8A8368"
+      stroke="currentColor"
       strokeWidth={1.6}
       strokeLinecap="round"
       strokeLinejoin="round"
