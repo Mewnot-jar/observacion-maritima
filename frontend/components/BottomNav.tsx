@@ -2,18 +2,14 @@
 
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { FeedIcon, MapIcon, PlusIcon, UserIcon, WarningIcon } from "@/components/Icons";
+import { PlusIcon } from "@/components/Icons";
+import { NAV_ITEMS, isActivePath } from "@/components/nav-items";
 import { useAuth } from "@/lib/auth-context";
 
 // Ítems a cada lado del botón "+" (el ícono va ya como elemento con su tamaño)
-const LEFT_ITEMS = [
-  { href: "/", label: "Inicio", icon: <FeedIcon /> },
-  { href: "/mapa", label: "Mapa", icon: <MapIcon /> },
-];
-const RIGHT_ITEMS = [
-  { href: "/alertas", label: "Alertas", icon: <WarningIcon size={20} /> },
-  { href: "/perfil", label: "Perfil", icon: <UserIcon /> },
-];
+// Dos ítems a cada lado del botón "+"
+const LEFT_ITEMS = NAV_ITEMS.slice(0, 2);
+const RIGHT_ITEMS = NAV_ITEMS.slice(2);
 
 export function BottomNav() {
   const pathname = usePathname();
@@ -22,7 +18,7 @@ export function BottomNav() {
 
   // "/" solo está activo en la raíz; el resto, en esa ruta y sus subrutas
   function isActive(href: string) {
-    return href === "/" ? pathname === "/" : pathname.startsWith(href);
+    return isActivePath(pathname, href);
   }
 
   // Si hay sesión va al formulario; si no, abre el login
@@ -35,7 +31,11 @@ export function BottomNav() {
   }
 
   // Un ítem de navegación: ícono arriba, texto abajo, mín. 56 px de alto
-  function renderItem(item: { href: string; label: string; icon: React.ReactNode }) {
+  function renderItem(item: {
+    href: string;
+    label: string;
+    icon: React.ReactNode;
+  }) {
     const active = isActive(item.href);
     return (
       <Link
