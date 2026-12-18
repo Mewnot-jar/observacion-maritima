@@ -5,6 +5,8 @@ import { useParams, useRouter } from "next/navigation";
 import { useAuth } from "@/lib/auth-context";
 import { ObservationForm } from "@/components/ObservationForm";
 import type { Observation } from "@/lib/api";
+import Link from "next/link";
+import { BackIcon } from "@/components/Icons";
 
 export default function EditarObservacionPage() {
   const router = useRouter();
@@ -35,13 +37,42 @@ export default function EditarObservacionPage() {
   }, [session, params.id]);
 
   if (authLoading || !session) return null;
-  if (notFound) return <p className="p-6 text-sm text-ink-faint">No encontramos esa observación, o no es tuya.</p>;
+  if (notFound)
+    return (
+      <div className="mx-auto flex max-w-md flex-col gap-3 p-5">
+        <p className="text-[15px] text-ink">
+          No encontramos esa observación, o no es tuya.
+        </p>
+        <Link
+          href="/perfil"
+          className="flex min-h-[44px] items-center text-[15px] font-semibold text-ink underline"
+        >
+          Volver a mi perfil
+        </Link>
+      </div>
+    );
   if (!observation) return null;
 
   return (
-    <div className="mx-auto flex min-h-screen max-w-md flex-col gap-5 bg-paper px-5 pb-24 pt-6 lg:max-w-xl lg:px-0 lg:pb-10">
-      <h1 className="font-serif-display text-2xl font-semibold text-ink">Editar observación</h1>
-      <ObservationForm mode="edit" observation={observation} />
+    <div className="mx-auto flex min-h-screen max-w-md flex-col bg-surface lg:max-w-xl">
+      {/* Barra superior: volver al perfil y título centrado */}
+      <header className="flex min-h-[56px] items-center border-b border-hairline px-2 lg:border-0 lg:px-0">
+        <Link
+          href="/perfil"
+          aria-label="Volver a mi perfil"
+          className="flex h-11 w-11 flex-shrink-0 items-center justify-center text-ink"
+        >
+          <BackIcon />
+        </Link>
+        <h1 className="flex-1 text-center text-[15px] font-semibold text-ink">
+          Editar observación
+        </h1>
+        <span className="w-11 flex-shrink-0" aria-hidden="true" />
+      </header>
+
+      <div className="px-5 pt-5 lg:px-0 lg:pb-10">
+        <ObservationForm mode="edit" observation={observation} />
+      </div>
     </div>
   );
 }
