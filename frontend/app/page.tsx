@@ -13,17 +13,23 @@ export default async function feedPage() {
   return (
     <div className="lg:flex lg:items-start lg:gap-6 lg:px-6 lg:py-6">
       <div className="mx-auto flex min-h-screen max-w-md flex-col bg-paper">
-        <header className="flex flex-col gap-3 border-b border-hairline px-5 pb-4 pt-6">
-          <div className="flex items-center justify-between gap-3">
-            <h1 className="font-serif-display text-3xl font-semibold text-ink">
+        <header className="flex min-h-[72px] items-center justify-between gap-3 border-b border-hairline px-5 py-3">
+          <div className="flex flex-col">
+            <h1 className="font-display text-[26px] font-bold leading-[30px] tracking-tight text-ink">
               Avistamientos
             </h1>
-            <AuthStatus />
+            <span className="text-[13px] text-muted">Iquique, Tarapacá</span>
           </div>
-          <button className="w-fit rounded-full border border-hairline bg-paper-alt px-3 py-1.5 text-sm text-ink-muted">
-            Iquique, Tarapacá
-          </button>
+          {/* TEMPORAL: se quita cuando la pantalla de Perfil tenga "Salir" */}
+          <AuthStatus />
         </header>
+
+        {/* Título de la lista; luego se convierte en pestañas junto a "Cerca de mí" */}
+        <h2 className="border-b border-hairline px-5">
+          <span className="-mb-px flex min-h-[44px] w-fit items-center border-b-[3px] border-alert text-[15px] font-semibold text-ink">
+            Recientes
+          </span>
+        </h2>
 
         <main className="flex flex-1 flex-col pb-24">
           {observations.length === 0 && (
