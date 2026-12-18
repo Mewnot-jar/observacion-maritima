@@ -15,6 +15,12 @@ const ObservationsMap = dynamic(
     }
 );
 
-export function MapLoader({ observations }: { observations: Observation[] }){
-    return <ObservationsMap observations={observations}/>;
+export function MapLoader({
+    observations,
+    preview = false,
+}: {
+    observations: Observation[];
+    preview?: boolean;
+}){
+    return <ObservationsMap observations={observations} preview={preview} />;
 }

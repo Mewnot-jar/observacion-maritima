@@ -3,7 +3,14 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import type { Map as LeafletMap } from "leaflet";
-import { MapContainer, TileLayer, Marker, ZoomControl, useMap, useMapEvents } from "react-leaflet";
+import {
+  MapContainer,
+  TileLayer,
+  Marker,
+  ZoomControl,
+  useMap,
+  useMapEvents,
+} from "react-leaflet";
 import "leaflet/dist/leaflet.css";
 import type { Observation } from "@/lib/api";
 import { timeAgo } from "@/lib/format";
@@ -11,6 +18,7 @@ import { getKind } from "@/lib/sighting";
 import { sightingIcon } from "@/lib/map-icons";
 import { ArrowRightIcon, LocateIcon } from "@/components/Icons";
 import { SightingSymbol } from "@/components/SightingSymbol";
+import { useRouter } from "next/navigation";
 
 const DEFAULT_CENTER: [number, number] = [-20.22, -70.15];
 
@@ -37,14 +45,23 @@ function MapReady({ onReady }: { onReady: (map: LeafletMap) => void }) {
   return null;
 }
 
-export function ObservationMap({ observations }: { observations: Observation[] }) {
+export function ObservationMap({
+  observations,
+  preview = false, // vista previa: mapa chico del Inicio, sin controles
+}: {
+  observations: Observation[];
+  preview?: boolean;
+}) {
+  const router = useRouter();
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [filter, setFilter] = useState("all");
   const [map, setMap] = useState<LeafletMap | null>(null);
   const [locateError, setLocateError] = useState<string | null>(null);
 
   // Avistamientos que pasan el filtro; la tarjeta solo muestra uno que siga visible
-  const visible = observations.filter((o) => filter === "all" || o.category === filter);
+  const visible = observations.filter(
+    (o) => filter === "all" || o.category === filter,
+  );
   const selected = visible.find((o) => o.id === selectedId) ?? null;
 
   // Centra el mapa en la ubicación de la persona
@@ -56,10 +73,9 @@ export function ObservationMap({ observations }: { observations: Observation[] }
       () => {
         setLocateError("No se pudo acceder a tu ubicación.");
         window.setTimeout(() => setLocateError(null), 4000);
-      }
+      },
     );
   }
-
   return (
     <div className="relative h-full w-full">
       {/* "isolate" encierra las capas internas de Leaflet para que no tapen nada de afuera */}
@@ -67,7 +83,7 @@ export function ObservationMap({ observations }: { observations: Observation[] }
         <MapContainer
           center={DEFAULT_CENTER}
           zoom={12}
-          scrollWheelZoom
+          scrollWheelZoom={!preview}
           zoomControl={false}
           className="h-full w-full"
         >
@@ -75,7 +91,7 @@ export function ObservationMap({ observations }: { observations: Observation[] }
             attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'
             url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
           />
-          <ZoomControl position="bottomright" />
+          {!preview && <ZoomControl position="bottomright" />}
           <MapReady onReady={setMap} />
           <ClearOnMapClick onClear={() => setSelectedId(null)} />
 
@@ -85,53 +101,59 @@ export function ObservationMap({ observations }: { observations: Observation[] }
               position={[obs.latitude, obs.longitude]}
               icon={sightingIcon(getKind(obs), obs.id === selectedId)}
               title={obs.species_common_name ?? "Sin identificar"}
-              eventHandlers={{ click: () => setSelectedId(obs.id) }}
+              eventHandlers={{
+                click: () =>
+                  preview ? router.push(`/observaciones/${obs.id}`) : setSelectedId(obs.id),
+              }}
             />
           ))}
         </MapContainer>
       </div>
 
-      {/* Chips de filtro arriba (se pueden desplazar a los lados si no caben) */}
-      <div
-        role="group"
-        aria-label="Filtrar por categoría"
-        className="absolute inset-x-3 top-3 z-10 flex gap-2 overflow-x-auto"
-      >
-        {FILTERS.map((f) => (
-          <button
-            key={f.value}
-            type="button"
-            aria-pressed={filter === f.value}
-            onClick={() => setFilter(f.value)}
-            className={`min-h-[44px] flex-shrink-0 rounded-[10px] border border-ink px-4 text-sm ${
-              filter === f.value ? "bg-ink font-semibold text-surface" : "bg-surface font-medium text-ink"
-            }`}
+      {/* Todo lo de abajo (chips, ubicación, tarjeta) solo se muestra en el mapa completo */}
+      {!preview && (
+        <>
+          <div
+            role="group"
+            aria-label="Filtrar por categoría"
+            className="absolute inset-x-3 top-3 z-10 flex gap-2 overflow-x-auto"
           >
-            {f.label}
+            {FILTERS.map((f) => (
+              <button
+                key={f.value}
+                type="button"
+                aria-pressed={filter === f.value}
+                onClick={() => setFilter(f.value)}
+                className={`min-h-[44px] flex-shrink-0 rounded-[10px] border border-ink px-4 text-sm ${
+                  filter === f.value ? "bg-ink font-semibold text-surface" : "bg-surface font-medium text-ink"
+                }`}
+              >
+                {f.label}
+              </button>
+            ))}
+          </div>
+
+          {locateError && (
+            <p
+              role="alert"
+              className="absolute left-3 top-[68px] z-10 rounded-[10px] border border-alert bg-alert-tint px-3 py-2 text-sm font-semibold text-alert-text"
+            >
+              {locateError}
+            </p>
+          )}
+
+          <button
+            type="button"
+            onClick={locate}
+            aria-label="Ir a mi ubicación"
+            className="absolute right-3 bottom-[132px] z-10 flex h-11 w-11 items-center justify-center rounded-xl border border-ink bg-surface text-ink lg:bottom-[152px]"
+          >
+            <LocateIcon />
           </button>
-        ))}
-      </div>
 
-      {locateError && (
-        <p
-          role="alert"
-          className="absolute left-3 top-[68px] z-10 rounded-[10px] border border-alert bg-alert-tint px-3 py-2 text-sm font-semibold text-alert-text"
-        >
-          {locateError}
-        </p>
+          {selected && <SelectedCard obs={selected} />}
+        </>
       )}
-
-      {/* Botón de ubicación, sobre la tarjeta y los controles de zoom */}
-      <button
-        type="button"
-        onClick={locate}
-        aria-label="Ir a mi ubicación"
-        className="absolute right-3 bottom-[132px] z-10 flex h-11 w-11 items-center justify-center rounded-xl border border-ink bg-surface text-ink lg:bottom-[152px]"
-      >
-        <LocateIcon />
-      </button>
-
-      {selected && <SelectedCard obs={selected} />}
     </div>
   );
 }
@@ -145,12 +167,17 @@ function SelectedCard({ obs }: { obs: Observation }) {
     <div className="absolute inset-x-3 bottom-8 z-10 flex items-center gap-3 rounded-[14px] border border-ink bg-surface p-3.5 lg:right-auto lg:w-[380px]">
       <SightingSymbol kind={getKind(obs)} />
       <div className="flex min-w-0 flex-1 flex-col">
-        <span className="font-display text-[17px] font-bold leading-[22px] text-ink">{name}</span>
+        <span className="font-display text-[17px] font-bold leading-[22px] text-ink">
+          {name}
+        </span>
         {obs.species_scientific_name && (
-          <span className="font-latin text-xs italic text-muted">{obs.species_scientific_name}</span>
+          <span className="font-latin text-xs italic text-muted">
+            {obs.species_scientific_name}
+          </span>
         )}
         <span className="text-[13px] text-ink">
-          {obs.location_name ?? "Ubicación sin nombre"} · {timeAgo(obs.observed_at)}
+          {obs.location_name ?? "Ubicación sin nombre"} ·{" "}
+          {timeAgo(obs.observed_at)}
         </span>
       </div>
       <Link
