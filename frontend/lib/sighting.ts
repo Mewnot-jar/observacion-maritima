@@ -4,7 +4,8 @@ import type { SymbolKind } from "@/components/SightingSymbol";
 // Decide qué símbolo lleva cada avistamiento
 export function getKind(obs: Observation): SymbolKind {
   if (obs.is_alert) return "alert"; // varado / alerta
-  if (!obs.species_common_name) return "doubt"; // sin identificar
+  // dudoso: sin especie identificada o marcado como "No estoy seguro"
+  if (!obs.species_common_name || obs.confidence_level === "no_segura") return "doubt";
   return "ok";
 }
 
