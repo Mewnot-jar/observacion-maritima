@@ -2,11 +2,9 @@ import Link from "next/link";
 import { getObservations, type Observation } from "@/lib/api";
 import { timeAgo } from "@/lib/format";
 import { CATEGORY_LABELS } from "@/lib/labels";
-import { AuthStatus } from "@/components/AuthStatus";
 import { ArrowRightIcon } from "@/components/Icons";
 import { SightingRow } from "@/components/SightingRow";
-import type { SymbolKind } from "@/components/SightingSymbol";
-
+import { getKind, statusText, countText } from "@/lib/sighting";
 export default async function feedPage() {
   const observations = await getObservations();
 
@@ -20,8 +18,6 @@ export default async function feedPage() {
             </h1>
             <span className="text-[13px] text-muted">Iquique, Tarapacá</span>
           </div>
-          {/* TEMPORAL: se quita cuando la pantalla de Perfil tenga "Salir" */}
-          <AuthStatus />
         </header>
 
         {/* Título de la lista; luego se convierte en pestañas junto a "Cerca de mí" */}
@@ -140,23 +136,4 @@ function StatTile({
       <div className="text-[11px] text-ink-faint">{label}</div>
     </div>
   );
-}
-// Decide qué símbolo lleva cada avistamiento
-function getKind(obs: Observation): SymbolKind {
-  if (obs.is_alert) return "alert"; // varado / alerta
-  if (!obs.species_common_name) return "doubt"; // sin identificar
-  return "ok";
-}
-
-// Texto de estado que va al final de la línea de datos
-function statusText(obs: Observation, kind: SymbolKind): string | null {
-  if (kind === "alert") return "Varado";
-  if (kind === "doubt") return "Identificación dudosa";
-  return obs.is_verified ? "Verificado" : null;
-}
-
-// individual_count llega como texto ("1", "2-5"): se agrega la palabra
-function countText(count: string | null): string | null {
-  if (!count) return null;
-  return count.trim() === "1" ? "1 individuo" : `${count} individuos`;
 }

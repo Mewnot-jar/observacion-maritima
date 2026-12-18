@@ -82,3 +82,24 @@ export function UserIcon({ size = 20 }: { size?: number }) {
     </svg>
   );
 }
+export function MoreIcon({ size = 20 }: { size?: number }) {
+  return (
+    <svg width={size} height={size} viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+      {/* tres puntos verticales */}
+      <circle cx="12" cy="5" r="1.7" />
+      <circle cx="12" cy="12" r="1.7" />
+      <circle cx="12" cy="19" r="1.7" />
+    </svg>
+  );
+}
+
+export function LogoutIcon({ size = 16 }: { size?: number }) {
+  return (
+    <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      {/* puerta abierta y flecha hacia afuera */}
+      <path d="M9 4H5a1 1 0 0 0-1 1v14a1 1 0 0 0 1 1h4" />
+      <polyline points="16 8 20 12 16 16" />
+      <line x1="20" y1="12" x2="9" y2="12" />
+    </svg>
+  );
+}
