@@ -5,6 +5,8 @@ import { usePathname, useRouter } from "next/navigation";
 import { PlusIcon } from "@/components/Icons";
 import { NAV_ITEMS, isActivePath } from "@/components/nav-items";
 import { useAuth } from "@/lib/auth-context";
+import { createClient } from "@/lib/supabase/client";
+import { useDisplayName } from "@/lib/use-display-name";
 
 export function Sidebar() {
   const pathname = usePathname();
@@ -12,8 +14,16 @@ export function Sidebar() {
   const { session, openLoginModal } = useAuth();
 
   // Nombre a mostrar: la parte del correo antes de la arroba
+  // Nombre a mostrar: el display_name del perfil, o el correo sin la arroba
+  const displayName = useDisplayName();
   const email = session?.user?.email ?? null;
-  const userName = email ? email.split("@")[0] : null;
+  const userName = displayName ?? (email ? email.split("@")[0] : null);
+
+  // Cierra la sesión; el AuthProvider detecta el cambio y actualiza la pantalla
+  function handleSignOut() {
+    supabase.auth.signOut();
+  }
+  const supabase = createClient();
 
   function handleNewObservation() {
     if (session) {
@@ -43,7 +53,9 @@ export function Sidebar() {
               href={href}
               aria-current={active ? "page" : undefined}
               className={`flex min-h-[44px] items-center gap-3 rounded-[10px] px-3 text-[15px] ${
-                active ? "bg-ink font-semibold text-surface" : "font-medium text-ink"
+                active
+                  ? "bg-ink font-semibold text-surface"
+                  : "font-medium text-ink"
               }`}
             >
               {icon}
@@ -66,10 +78,18 @@ export function Sidebar() {
       {/* Usuario abajo: avatar con inicial, o botón para entrar */}
       {userName ? (
         <div className="flex items-center gap-2.5 px-1">
-          <span className="flex h-9 w-9 items-center justify-center rounded-full bg-ink font-display text-[15px] font-bold text-surface">
+          <span className="flex h-9 w-9 flex-shrink-0 items-center justify-center rounded-full bg-ink font-display text-[15px] font-bold text-surface">
             {userName.charAt(0).toUpperCase()}
           </span>
-          <span className="truncate text-sm font-semibold text-ink">{userName}</span>
+          <span className="min-w-0 flex-1 truncate text-sm font-semibold text-ink">
+            {userName}
+          </span>
+          <button
+            onClick={handleSignOut}
+            className="flex min-h-[44px] flex-shrink-0 items-center rounded-[10px] px-2 text-sm font-semibold text-ink"
+          >
+            Salir
+          </button>
         </div>
       ) : (
         <button
