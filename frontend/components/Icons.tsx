@@ -73,3 +73,12 @@ export function QuestionIcon({ size = 14 }: { size?: number }) {
     </svg>
   );
 }
+export function UserIcon({ size = 20 }: { size?: number }) {
+  return (
+    <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.8} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      {/* cabeza y hombros */}
+      <circle cx="12" cy="8" r="4" />
+      <path d="M4 20 C4 15.6 7.6 13 12 13 C16.4 13 20 15.6 20 20" />
+    </svg>
+  );
+}

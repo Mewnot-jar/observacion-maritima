@@ -25,7 +25,7 @@ export default async function feedPage() {
           </button>
         </header>
 
-        <main className="flex flex-1 flex-col pb-16">
+        <main className="flex flex-1 flex-col pb-24">
           {observations.length === 0 && (
             <p className="py-10 text-center text-sm text-ink-faint">
               Todavía no hay avistamientos reportados.
