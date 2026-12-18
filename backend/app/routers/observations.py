@@ -78,7 +78,7 @@ def create_observation(
         confidence_level=payload.confidence_level,
         conditions=payload.conditions,
         notes=payload.notes,
-        is_hidden=payload.is_hidden,
+        is_hidden=False,
         is_alert=payload.is_alert,
     )
     db.add(observation)
