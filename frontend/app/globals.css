@@ -40,3 +40,31 @@ body {
   outline: 3px solid var(--color-alert);
   outline-offset: 2px;
 }
+/* ---------- Leaflet: controles con el estilo A1 ---------- */
+.leaflet-container .leaflet-bar {
+  border: 1px solid var(--color-ink) !important;
+  border-radius: 10px !important;
+  box-shadow: none !important;
+  overflow: hidden;
+}
+.leaflet-container .leaflet-bar a {
+  width: 44px !important;
+  height: 44px !important;
+  line-height: 44px !important;
+  background: var(--color-surface);
+  color: var(--color-ink);
+  border-bottom: 1px solid var(--color-hairline);
+}
+.leaflet-container .leaflet-bar a:last-child {
+  border-bottom: none;
+}
+.leaflet-container .leaflet-bar a:hover {
+  background: var(--color-surface-alt);
+}
+
+/* En el móvil se hace zoom con los dedos: los botones +/- solo en pantallas grandes */
+@media (max-width: 1023px) {
+  .leaflet-control-zoom {
+    display: none;
+  }
+}
