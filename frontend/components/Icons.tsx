@@ -41,3 +41,35 @@ export function ArrowRightIcon() {
     </svg>
   );
 }
+
+// ---- Íconos para etiquetas de estado (tamaño configurable) ----
+
+export function CheckIcon({ size = 14 }: { size?: number }) {
+  return (
+    <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2.4} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      <polyline points="5 12.5 10 17.5 19 7" />
+    </svg>
+  );
+}
+
+export function WarningIcon({ size = 14 }: { size?: number }) {
+  return (
+    <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2.2} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      {/* triángulo con "!" */}
+      <path d="M12 3.5 L22 20.5 L2 20.5 Z" />
+      <line x1="12" y1="10" x2="12" y2="14.5" />
+      <line x1="12" y1="17.6" x2="12" y2="17.7" />
+    </svg>
+  );
+}
+
+export function QuestionIcon({ size = 14 }: { size?: number }) {
+  return (
+    <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2.2} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      {/* círculo con "?" */}
+      <circle cx="12" cy="12" r="9" />
+      <path d="M9.5 9.5 C9.7 8 10.8 7.2 12 7.2 C13.4 7.2 14.5 8.1 14.5 9.4 C14.5 11.2 12 11.4 12 13.4" />
+      <line x1="12" y1="16.8" x2="12" y2="16.9" />
+    </svg>
+  );
+}
