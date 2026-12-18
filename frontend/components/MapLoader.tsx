@@ -8,7 +8,7 @@ const ObservationsMap = dynamic(
     {
         ssr: false,
         loading: () => (
-            <div className="flex h-full items-center justify-center bg-paper-alt text-sm text-ink-faint">
+            <div className="flex h-full items-center justify-center bg-surface-alt text-sm text-muted">
                 Cargando mapa…
             </div>
         ),
