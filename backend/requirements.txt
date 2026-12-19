@@ -9,3 +9,4 @@ shapely
 pyjwt[crypto]
 supabase
 python-multipart
+psycopg[binary]
