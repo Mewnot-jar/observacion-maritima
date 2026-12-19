@@ -19,6 +19,7 @@ import { sightingIcon } from "@/lib/map-icons";
 import { ArrowRightIcon, LocateIcon } from "@/components/Icons";
 import { SightingSymbol } from "@/components/SightingSymbol";
 import { useRouter } from "next/navigation";
+import { useFeedSelection } from "@/components/FeedSelection";
 
 const DEFAULT_CENTER: [number, number] = [-20.22, -70.15];
 
@@ -53,7 +54,10 @@ export function ObservationMap({
   preview?: boolean;
 }) {
   const router = useRouter();
-  const [selectedId, setSelectedId] = useState<string | null>(null);
+  const shared = useFeedSelection(); // existe en Inicio; en /mapa es null
+  const [localId, setLocalId] = useState<string | null>(null);
+  const selectedId = shared ? shared.selectedId : localId;
+  const setSelectedId = shared ? shared.setSelectedId : setLocalId;
   const [filter, setFilter] = useState("all");
   const [map, setMap] = useState<LeafletMap | null>(null);
   const [locateError, setLocateError] = useState<string | null>(null);
@@ -63,6 +67,10 @@ export function ObservationMap({
     (o) => filter === "all" || o.category === filter,
   );
   const selected = visible.find((o) => o.id === selectedId) ?? null;
+  useEffect(() => {
+    if (preview || !map || !selected) return;
+    map.panTo([selected.latitude, selected.longitude]);
+  }, [map, preview, selected]);
 
   // Centra el mapa en la ubicación de la persona
   function locate() {
@@ -103,7 +111,9 @@ export function ObservationMap({
               title={obs.species_common_name ?? "Sin identificar"}
               eventHandlers={{
                 click: () =>
-                  preview ? router.push(`/observaciones/${obs.id}`) : setSelectedId(obs.id),
+                  preview
+                    ? router.push(`/observaciones/${obs.id}`)
+                    : setSelectedId(obs.id),
               }}
             />
           ))}
@@ -125,7 +135,9 @@ export function ObservationMap({
                 aria-pressed={filter === f.value}
                 onClick={() => setFilter(f.value)}
                 className={`min-h-[44px] flex-shrink-0 rounded-[10px] border border-ink px-4 text-sm ${
-                  filter === f.value ? "bg-ink font-semibold text-surface" : "bg-surface font-medium text-ink"
+                  filter === f.value
+                    ? "bg-ink font-semibold text-surface"
+                    : "bg-surface font-medium text-ink"
                 }`}
               >
                 {f.label}
