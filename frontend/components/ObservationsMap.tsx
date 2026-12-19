@@ -158,7 +158,7 @@ export function ObservationMap({
             type="button"
             onClick={locate}
             aria-label="Ir a mi ubicación"
-            className="absolute right-3 bottom-[132px] z-10 flex h-11 w-11 items-center justify-center rounded-xl border border-ink bg-surface text-ink lg:bottom-[152px]"
+            className="absolute right-3 bottom-[132px] z-10 flex h-11 w-11 items-center justify-center rounded-xl border border-ink bg-surface text-ink lg:bottom-[112px]"
           >
             <LocateIcon />
           </button>

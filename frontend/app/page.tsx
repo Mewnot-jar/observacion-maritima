@@ -11,7 +11,7 @@ export default async function FeedPage() {
     <FeedSelectionProvider>
       <div className="lg:flex lg:h-screen lg:min-w-0 lg:flex-1">
         {/* Móvil: pantalla de alto fijo (encabezado + mapa quietos, lista que se desplaza) */}
-        <div className="mx-auto flex h-dvh max-w-md flex-col bg-surface lg:mx-0 lg:h-screen lg:w-[400px] lg:max-w-none lg:flex-shrink-0 lg:border-r lg:border-hairline">
+        <div className="mx-auto flex h-dvh max-w-md flex-col bg-surface lg:mx-0 lg:h-screen lg:w-[340px] xl:w-[400px] lg:max-w-none lg:flex-shrink-0 lg:border-r lg:border-hairline">
           <header className="flex min-h-[72px] flex-shrink-0 items-center border-b border-hairline px-5 py-3">
             <div className="flex flex-col">
               <h1 className="font-display text-[26px] font-bold leading-[30px] tracking-tight text-ink">
