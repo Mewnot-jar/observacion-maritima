@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { useAuth } from "@/lib/auth-context";
+import { useRole } from "@/lib/use-role";
 import { createClient } from "@/lib/supabase/client";
 import { useDisplayName } from "@/lib/use-display-name";
 import type { Observation } from "@/lib/api";
@@ -19,6 +20,7 @@ export default function PerfilPage() {
   const router = useRouter();
   const { session, loading: authLoading, openLoginModal } = useAuth();
   const displayName = useDisplayName();
+  const role = useRole();
   const [observations, setObservations] = useState<Observation[] | null>(null);
   const [deletingId, setDeletingId] = useState<string | null>(null);
   const [menuId, setMenuId] = useState<string | null>(null); // fila con el menú "⋮" abierto
@@ -89,6 +91,11 @@ export default function PerfilPage() {
         <div className="flex min-w-0 flex-1 flex-col gap-0.5">
           <h1 className="truncate font-display text-2xl font-bold leading-7 text-ink">{name}</h1>
           <span className="truncate text-[13px] text-muted">{email}</span>
+          {role === "moderator" && (
+            <div className="mt-1 flex">
+              <StatusTag tone="neutral">Moderador</StatusTag>
+            </div>
+          )}
         </div>
         <button
           onClick={handleSignOut}
