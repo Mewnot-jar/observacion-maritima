@@ -11,12 +11,8 @@ origins = [o.strip() for o in settings.cors_origins.split(",") if o.strip()]
 
 app.add_middleware(
     CORSMiddleware,
-<<<<<<< HEAD
-    allow_origins=["https://observacion-maritima.vercel.app"],
-=======
     allow_origins=origins,
     allow_origin_regex=settings.cors_origin_regex or None,
->>>>>>> 0932dc6 (feat(backend): orígenes CORS desde variable de entorno)
     allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],
