@@ -8,13 +8,19 @@ const ObservationsMap = dynamic(
     {
         ssr: false,
         loading: () => (
-            <div className="flex h-full items-center justify-center bg-paper-alt text-sm text-ink-faint">
+            <div className="flex h-full items-center justify-center bg-surface-alt text-sm text-muted">
                 Cargando mapa…
             </div>
         ),
     }
 );
 
-export function MapLoader({ observations }: { observations: Observation[] }){
-    return <ObservationsMap observations={observations}/>;
+export function MapLoader({
+    observations,
+    preview = false,
+}: {
+    observations: Observation[];
+    preview?: boolean;
+}){
+    return <ObservationsMap observations={observations} preview={preview} />;
 }

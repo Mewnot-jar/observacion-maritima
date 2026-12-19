@@ -2,16 +2,27 @@
 
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { FeedIcon, MapIcon, PlusIcon } from "@/components/Icons";
+import { PlusIcon } from "@/components/Icons";
+import { NAV_ITEMS, isActivePath } from "@/components/nav-items";
 import { useAuth } from "@/lib/auth-context";
+
+// Ítems a cada lado del botón "+" (el ícono va ya como elemento con su tamaño)
+// Dos ítems a cada lado del botón "+"
+const LEFT_ITEMS = NAV_ITEMS.slice(0, 2);
+const RIGHT_ITEMS = NAV_ITEMS.slice(2);
 
 export function BottomNav() {
   const pathname = usePathname();
   const router = useRouter();
   const { session, openLoginModal } = useAuth();
 
+  // "/" solo está activo en la raíz; el resto, en esa ruta y sus subrutas
+  function isActive(href: string) {
+    return isActivePath(pathname, href);
+  }
+
+  // Si hay sesión va al formulario; si no, abre el login
   function handleNewObservation() {
-    console.log("Aprete" + session)
     if (session) {
       router.push("/nueva");
     } else {
@@ -19,36 +30,45 @@ export function BottomNav() {
     }
   }
 
+  // Un ítem de navegación: ícono arriba, texto abajo, mín. 56 px de alto
+  function renderItem(item: {
+    href: string;
+    label: string;
+    icon: React.ReactNode;
+  }) {
+    const active = isActive(item.href);
+    return (
+      <Link
+        key={item.href}
+        href={item.href}
+        aria-current={active ? "page" : undefined}
+        className={`flex min-h-[56px] flex-col items-center justify-center gap-1 text-xs ${
+          active ? "font-semibold text-ink" : "text-muted"
+        }`}
+      >
+        {item.icon}
+        <span>{item.label}</span>
+      </Link>
+    );
+  }
+  if (pathname === "/nueva" || pathname.endsWith("/editar")) return null;
   return (
-    <nav className="fixed inset-x-0 bottom-0 z-10 border-t border-hairline bg-white lg:hidden">
-      <div className="mx-auto flex max-w-md items-center justify-around px-4 py-2.5">
-        <Link
-          href="/"
-          className={`flex flex-col items-center gap-0.5 px-2 py-1 ${
-            pathname === "/" ? "text-accent" : "text-ink-faint"
-          }`}
-        >
-          <FeedIcon />
-          <span className="text-[10px]">Feed</span>
-        </Link>
+    <nav className="fixed inset-x-0 bottom-0 z-10 h-[72px] border-t border-hairline bg-surface lg:hidden">
+      {/* 5 columnas iguales: 2 ítems, botón "+", 2 ítems */}
+      <div className="mx-auto grid h-full max-w-md grid-cols-5 items-center">
+        {LEFT_ITEMS.map(renderItem)}
 
-        <button
-          onClick={handleNewObservation}
-          aria-label="Reportar avistamiento"
-          className="-mt-6 flex h-14 w-14 items-center justify-center rounded-full bg-accent text-paper shadow-lg shadow-accent/30"
-        >
-          <PlusIcon />
-        </button>
+        <div className="flex justify-center">
+          <button
+            onClick={handleNewObservation}
+            aria-label="Reportar avistamiento"
+            className="flex h-[52px] w-[52px] items-center justify-center rounded-[14px] bg-ink text-surface"
+          >
+            <PlusIcon />
+          </button>
+        </div>
 
-        <Link
-          href="/mapa"
-          className={`flex flex-col items-center gap-0.5 px-2 py-1 ${
-            pathname === "/mapa" ? "text-accent" : "text-ink-faint"
-          }`}
-        >
-          <MapIcon />
-          <span className="text-[10px]">Mapa</span>
-        </Link>
+        {RIGHT_ITEMS.map(renderItem)}
       </div>
     </nav>
   );

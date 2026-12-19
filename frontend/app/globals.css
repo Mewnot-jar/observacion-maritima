@@ -1,25 +1,59 @@
 @import "tailwindcss";
 
 @theme {
-  --font-serif-display: var(--font-petrona), Georgia, serif;
-  --font-sans: var(--font-work-sans), system-ui, sans-serif;
+  /* ---------- Tipografías (las variables se definen en layout.tsx) ---------- */
+  --font-display: var(--font-bricolage), system-ui, sans-serif; /* títulos y nombres */
+  --font-sans: var(--font-figtree), system-ui, sans-serif;      /* texto general */
+  --font-latin: var(--font-literata), Georgia, serif;           /* nombres científicos (cursiva) */
 
-  --color-paper: #FBF8F1;
-  --color-paper-alt: #F3EEE0;
-  --color-ink: #22291F;
-  --color-ink-muted: #5B5744;
-  --color-ink-faint: #8A8368;
-  --color-hairline: #E4DCC8;
-
-  --color-accent: #2F6F62;
-  --color-accent-soft: #E4EEE9;
-
-  --color-alert: #B3401D;
-  --color-alert-soft: #FBE7E1;
+  /* ---------- Colores A1 · Boya ---------- */
+  --color-ink: #0b2e3a;         /* texto, bordes fuertes, botón principal */
+  --color-surface: #f4f7f6;     /* fondo de pantallas y tarjetas */
+  --color-surface-alt: #e7eeec; /* fila seleccionada, fondos suaves */
+  --color-muted: #4a6068;       /* texto secundario */
+  --color-faint: #5a6f76;       /* texto terciario (4.9:1 sobre surface) */
+  --color-hairline: #d3dedd;    /* líneas divisorias */
+  --color-alert: #c2410c;       /* pestaña activa, varados, Eliminar */
+  --color-alert-tint: #fceadb; /* fondo de alertas */
+  --color-alert-text: #9a3412;  /* texto sobre alert-tint */
 }
 
 body {
-  background: var(--color-paper);
+  background: var(--color-surface);
   color: var(--color-ink);
   font-family: var(--font-sans);
+}
+
+/* Foco visible para quien navega con teclado */
+:focus-visible {
+  outline: 3px solid var(--color-alert);
+  outline-offset: 2px;
+}
+/* ---------- Leaflet: controles con el estilo A1 ---------- */
+.leaflet-container .leaflet-bar {
+  border: 1px solid var(--color-ink) !important;
+  border-radius: 10px !important;
+  box-shadow: none !important;
+  overflow: hidden;
+}
+.leaflet-container .leaflet-bar a {
+  width: 44px !important;
+  height: 44px !important;
+  line-height: 44px !important;
+  background: var(--color-surface);
+  color: var(--color-ink);
+  border-bottom: 1px solid var(--color-hairline);
+}
+.leaflet-container .leaflet-bar a:last-child {
+  border-bottom: none;
+}
+.leaflet-container .leaflet-bar a:hover {
+  background: var(--color-surface-alt);
+}
+
+/* En el móvil se hace zoom con los dedos: los botones +/- solo en pantallas grandes */
+@media (max-width: 1023px) {
+  .leaflet-control-zoom {
+    display: none;
+  }
 }

@@ -1,20 +1,31 @@
 import type { Metadata } from "next";
 import { AuthProvider } from "@/lib/auth-context";
-import { Petrona, Work_Sans } from "next/font/google";
+import { Bricolage_Grotesque, Figtree, Literata } from "next/font/google";
 import { Sidebar } from "@/components/Sidebar";
 import { BottomNav } from "@/components/BottomNav";
 import "./globals.css";
 
-const petrona = Petrona({
+const bricolage = Bricolage_Grotesque({
   subsets: ["latin"],
-  weight: ["400", "600", "700"],
-  variable: "--font-persona",
+  weight: ["700"],
+  variable: "--font-bricolage", // debe coincidir con globals.css
+  display: "swap",
 });
 
-const workSans = Work_Sans({
+// Texto general
+const figtree = Figtree({
   subsets: ["latin"],
-  weight: ["400", "500", "600"],
-  variable: "--font-work-sans",
+  weight: ["400", "500", "600", "700"],
+  variable: "--font-figtree",
+  display: "swap",
+});
+
+// Nombres científicos: solo la cursiva
+const literata = Literata({
+  subsets: ["latin"],
+  style: ["italic"],
+  variable: "--font-literata",
+  display: "swap",
 });
 
 export const metadata: Metadata = {
@@ -27,7 +38,7 @@ export default function RootLayout({
 }: Readonly<{ children: React.ReactNode }>) {
   return (
     <html lang="es">
-      <body className={`${petrona.variable} ${workSans.variable} antialiased`}>
+      <body className={`${bricolage.variable} ${figtree.variable} ${literata.variable} antialiased`}>
         <AuthProvider>
           <div className="lg:flex">
             <Sidebar />

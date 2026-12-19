@@ -13,5 +13,10 @@ def upload_photo(observation_id: str, filename: str, content: bytes, content_typ
     )
     return path
 
+def delete_photos(storage_paths: list[str]) -> None:
+    if not storage_paths:
+        return
+    _client.storage.from_(BUCKET_NAME).remove(storage_paths)
+
 def get_public_url(storage_path: str) -> str:
     return f"{settings.supabase_public_url}/storage/v1/object/public/{BUCKET_NAME}/{storage_path}"
