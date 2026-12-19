@@ -16,17 +16,6 @@
   --color-alert: #c2410c;       /* pestaña activa, varados, Eliminar */
   --color-alert-tint: #fceadb; /* fondo de alertas */
   --color-alert-text: #9a3412;  /* texto sobre alert-tint */
-
-  /* ---------- Alias TEMPORALES (nombres antiguos) ----------
-     Se eliminan al terminar la fase 3, cuando ningún componente los use. */
-  --color-paper: var(--color-surface);
-  --color-paper-alt: var(--color-surface-alt);
-  --color-ink-muted: var(--color-muted);
-  --color-ink-faint: var(--color-faint);
-  --color-accent: var(--color-ink);
-  --color-accent-soft: var(--color-surface-alt);
-  --color-alert-soft: var(--color-alert-tint);
-  --font-serif-display: var(--font-display);
 }
 
 body {
