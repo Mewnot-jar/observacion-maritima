@@ -342,7 +342,7 @@ export function ObservationForm({
             />
           </label>
           <span className="text-xs text-muted">
-            JPEG, PNG o WebP · máximo 8 MB cada una
+            JPEG, PNG o WebP
           </span>
           {photos.length > 0 && (
             <div className="flex gap-2 overflow-x-auto">
