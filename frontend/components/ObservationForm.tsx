@@ -12,11 +12,11 @@ const LocationPicker = dynamic(
   {
     ssr: false,
     loading: () => (
-      <div className="flex h-48 items-center justify-center bg-paper-alt text-sm text-ink-faint">
+      <div className="flex h-40 items-center justify-center bg-surface-alt text-sm text-muted">
         Cargando mapa…
       </div>
     ),
-  }
+  },
 );
 
 const CATEGORIES = [
@@ -33,8 +33,25 @@ const CONFIDENCE_LEVELS = [
   { value: "bastante_segura", label: "Bastante segura" },
   { value: "no_segura", label: "No estoy seguro" },
 ];
+// Estilos comunes del formulario (se repiten en muchos campos)
+const LABEL = "text-sm font-semibold text-ink";
+const INPUT =
+  "h-12 w-full rounded-[10px] border border-faint bg-white px-3.5 text-[15px] text-ink placeholder:text-faint";
 
-type Species = { id: string; common_name: string; scientific_name: string | null; category: string };
+// Chip seleccionable: relleno oscuro si está activo, solo borde si no
+function chipClass(active: boolean) {
+  return `min-h-[44px] rounded-[10px] border border-ink px-3.5 text-sm ${
+    active
+      ? "bg-ink font-semibold text-surface"
+      : "bg-transparent font-medium text-ink"
+  }`;
+}
+type Species = {
+  id: string;
+  common_name: string;
+  scientific_name: string | null;
+  category: string;
+};
 
 // datetime-local necesita "YYYY-MM-DDTHH:mm", sin segundos ni zona horaria
 function toDatetimeLocal(iso: string): string {
@@ -53,7 +70,9 @@ export function ObservationForm({
   const router = useRouter();
   const supabase = createClient();
 
-  const [category, setCategory] = useState<string | null>(observation?.category ?? null);
+  const [category, setCategory] = useState<string | null>(
+    observation?.category ?? null,
+  );
   const [species, setSpecies] = useState<Species | null>(
     observation?.species_id
       ? {
@@ -62,19 +81,25 @@ export function ObservationForm({
           scientific_name: observation.species_scientific_name,
           category: observation.category ?? "",
         }
-      : null
+      : null,
   );
   const [observedAt, setObservedAt] = useState(
-    observation ? toDatetimeLocal(observation.observed_at) : ""
+    observation ? toDatetimeLocal(observation.observed_at) : "",
   );
   const [position, setPosition] = useState({
     lat: observation?.latitude ?? -20.22,
     lng: observation?.longitude ?? -70.152,
   });
-  const [locationName, setLocationName] = useState(observation?.location_name ?? "");
-  const [individualCount, setIndividualCount] = useState(observation?.individual_count ?? "1");
+  const [locationName, setLocationName] = useState(
+    observation?.location_name ?? "",
+  );
+  const [individualCount, setIndividualCount] = useState(
+    observation?.individual_count ?? "1",
+  );
   const [behavior, setBehavior] = useState(observation?.behavior ?? "");
-  const [confidenceLevel, setConfidenceLevel] = useState(observation?.confidence_level ?? "segura");
+  const [confidenceLevel, setConfidenceLevel] = useState(
+    observation?.confidence_level ?? "segura",
+  );
   const [isAlert, setIsAlert] = useState(observation?.is_alert ?? false);
   const [notes, setNotes] = useState(observation?.notes ?? "");
   const [photos, setPhotos] = useState<File[]>([]);
@@ -84,8 +109,9 @@ export function ObservationForm({
 
   function useMyLocation() {
     navigator.geolocation.getCurrentPosition(
-      (pos) => setPosition({ lat: pos.coords.latitude, lng: pos.coords.longitude }),
-      () => setError("No se pudo acceder a tu ubicación.")
+      (pos) =>
+        setPosition({ lat: pos.coords.latitude, lng: pos.coords.longitude }),
+      () => setError("No se pudo acceder a tu ubicación."),
     );
   }
 
@@ -134,7 +160,10 @@ export function ObservationForm({
 
     const res = await fetch(url, {
       method: mode === "create" ? "POST" : "PATCH",
-      headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
+      headers: {
+        "Content-Type": "application/json",
+        Authorization: `Bearer ${token}`,
+      },
       body: JSON.stringify(body),
     });
 
@@ -151,11 +180,14 @@ export function ObservationForm({
       for (const photo of photos) {
         const formData = new FormData();
         formData.append("file", photo);
-        await fetch(`${process.env.NEXT_PUBLIC_API_URL}/api/observations/${saved.id}/media`, {
-          method: "POST",
-          headers: { Authorization: `Bearer ${token}` },
-          body: formData,
-        });
+        await fetch(
+          `${process.env.NEXT_PUBLIC_API_URL}/api/observations/${saved.id}/media`,
+          {
+            method: "POST",
+            headers: { Authorization: `Bearer ${token}` },
+            body: formData,
+          },
+        );
       }
       router.push("/");
     } else {
@@ -166,172 +198,237 @@ export function ObservationForm({
 
   return (
     <form onSubmit={handleSubmit} className="flex flex-col gap-5">
+      {/* Categoría */}
+      <fieldset className="flex flex-col">
+        <legend className={`${LABEL} mb-2`}>Categoría</legend>
+        <div className="flex flex-wrap gap-2">
+          {CATEGORIES.map((c) => (
+            <button
+              key={c.value}
+              type="button"
+              aria-pressed={category === c.value}
+              onClick={() => setCategory(c.value)}
+              className={chipClass(category === c.value)}
+            >
+              {c.label}
+            </button>
+          ))}
+        </div>
+      </fieldset>
+
+      {/* Especie (el autocompletado se restiliza en la siguiente etapa) */}
+      <div className="flex flex-col gap-2">
+        <span className={LABEL}>
+          Especie <span className="font-normal text-muted">(opcional)</span>
+        </span>
+        <SpeciesAutocomplete value={species} onSelect={setSpecies} />
+      </div>
+
+      {/* Ubicación: mapa con pin, ayuda, botón y nombre del lugar */}
+      <div className="flex flex-col gap-2">
+        <span className={LABEL}>Ubicación</span>
+        <div className="isolate h-40 overflow-hidden rounded-xl border border-ink lg:h-64">
+          <LocationPicker position={position} onChange={setPosition} />
+        </div>
+        <div className="flex items-center justify-between gap-3">
+          <span className="text-[13px] leading-4 text-muted">
+            Toca el mapa para mover el pin
+          </span>
+          <button
+            type="button"
+            onClick={useMyLocation}
+            className="min-h-[44px] flex-shrink-0 rounded-[10px] border border-ink px-3 text-sm font-semibold text-ink"
+          >
+            Usar mi ubicación
+          </button>
+        </div>
+        <input
+          type="text"
+          aria-label="Nombre del lugar"
+          placeholder="Nombre del lugar (ej: Playa Cavancha)"
+          value={locationName}
+          onChange={(e) => setLocationName(e.target.value)}
+          className={INPUT}
+        />
+      </div>
+
+      {/* Fecha y hora */}
+      <label className="flex flex-col gap-2">
+        <span className={LABEL}>Fecha y hora</span>
+        <input
+          type="datetime-local"
+          required
+          value={observedAt}
+          onChange={(e) => setObservedAt(e.target.value)}
+          className={INPUT}
+        />
+      </label>
+
+      {/* Cantidad de individuos */}
+      <fieldset className="flex flex-col">
+        <legend className={`${LABEL} mb-2`}>Cantidad de individuos</legend>
+        <div className="flex flex-wrap gap-2">
+          {INDIVIDUAL_COUNTS.map((n) => (
+            <button
+              key={n}
+              type="button"
+              aria-pressed={individualCount === n}
+              onClick={() => setIndividualCount(n)}
+              className={chipClass(individualCount === n)}
+            >
+              {n}
+            </button>
+          ))}
+        </div>
+      </fieldset>
+      {/* Nivel de confianza: control segmentado de tres opciones */}
+      <fieldset className="flex flex-col">
+        <legend className={`${LABEL} mb-2`}>Nivel de confianza</legend>
+        <div
+          role="radiogroup"
+          className="flex overflow-hidden rounded-[10px] border border-ink"
+        >
+          {CONFIDENCE_LEVELS.map((c, i) => (
+            <button
+              key={c.value}
+              type="button"
+              role="radio"
+              aria-checked={confidenceLevel === c.value}
+              onClick={() => setConfidenceLevel(c.value)}
+              className={`min-h-[44px] flex-1 px-1 text-[13px] leading-tight ${
+                i > 0 ? "border-l border-ink" : ""
+              } ${
+                confidenceLevel === c.value
+                  ? "bg-ink font-semibold text-surface"
+                  : "bg-transparent font-medium text-ink"
+              }`}
+            >
+              {c.label}
+            </button>
+          ))}
+        </div>
+      </fieldset>
+
+      {/* Comportamiento */}
+      <label className="flex flex-col gap-2">
+        <span className={LABEL}>
+          Comportamiento{" "}
+          <span className="font-normal text-muted">(opcional)</span>
+        </span>
+        <input
+          type="text"
+          placeholder="Ej: alimentándose, en reposo, migrando…"
+          value={behavior}
+          onChange={(e) => setBehavior(e.target.value)}
+          className={INPUT}
+        />
+      </label>
+
+      {/* Fotos: solo al crear. El input real está oculto pero sigue siendo accesible con teclado */}
       {mode === "create" && (
         <div className="flex flex-col gap-2">
-          <label className="text-xs font-semibold uppercase tracking-wide text-ink-muted">
-            Fotos (opcional)
-          </label>
-          <label className="flex h-28 cursor-pointer flex-col items-center justify-center gap-1.5 rounded-xl border-[1.5px] border-dashed border-hairline bg-paper-alt">
+          <span className={LABEL}>
+            Fotos <span className="font-normal text-muted">(opcional)</span>
+          </span>
+          <label className="flex min-h-[96px] cursor-pointer flex-col items-center justify-center gap-1.5 rounded-xl border-[1.5px] border-dashed border-ink px-3 text-ink focus-within:outline-3 focus-within:outline-offset-2 focus-within:outline-alert">
             <CameraIcon />
-            <span className="text-xs text-ink-faint">Toca para agregar fotos</span>
+            <span className="text-sm font-semibold">Agregar fotos</span>
             <input
               type="file"
               accept="image/jpeg,image/png,image/webp"
               multiple
               onChange={(e) => setPhotos(Array.from(e.target.files ?? []))}
-              className="hidden"
+              className="sr-only"
             />
           </label>
+          <span className="text-xs text-muted">
+            JPEG, PNG o WebP
+          </span>
           {photos.length > 0 && (
             <div className="flex gap-2 overflow-x-auto">
               {photos.map((file, i) => (
-                <img key={i} src={URL.createObjectURL(file)} alt="" className="h-14 w-14 flex-shrink-0 rounded-lg object-cover" />
+                <img
+                  key={i}
+                  src={URL.createObjectURL(file)}
+                  alt=""
+                  className="h-14 w-14 flex-shrink-0 rounded-lg object-cover"
+                />
               ))}
             </div>
           )}
         </div>
       )}
 
-      <div className="flex flex-col gap-2">
-        <label className="text-xs font-semibold uppercase tracking-wide text-ink-muted">Categoría</label>
-        <div className="flex flex-wrap gap-2">
-          {CATEGORIES.map((c) => (
-            <button
-              key={c.value}
-              type="button"
-              onClick={() => setCategory(c.value)}
-              className={`rounded-full px-3.5 py-2 text-sm ${
-                category === c.value ? "bg-accent font-semibold text-paper" : "border border-hairline bg-white text-ink-muted"
-              }`}
-            >
-              {c.label}
-            </button>
-          ))}
-        </div>
-      </div>
-
-      <div className="flex flex-col gap-2">
-        <label className="text-xs font-semibold uppercase tracking-wide text-ink-muted">Especie (opcional)</label>
-        <SpeciesAutocomplete value={species} onSelect={setSpecies} />
-      </div>
-
-      <div className="flex flex-col gap-2">
-        <label className="text-xs font-semibold uppercase tracking-wide text-ink-muted">Fecha y hora</label>
-        <input
-          type="datetime-local"
-          required
-          value={observedAt}
-          onChange={(e) => setObservedAt(e.target.value)}
-          className="rounded-lg border border-hairline bg-white px-4 py-3 text-sm text-ink"
-        />
-      </div>
-
-      <div className="flex flex-col gap-2">
-        <div className="flex items-center justify-between">
-          <label className="text-xs font-semibold uppercase tracking-wide text-ink-muted">Ubicación</label>
-          <button type="button" onClick={useMyLocation} className="text-xs font-semibold text-accent">
-            Usar mi ubicación
-          </button>
-        </div>
-        <div className="h-48 overflow-hidden rounded-xl border border-hairline lg:h-64">
-          <LocationPicker position={position} onChange={setPosition} />
-        </div>
-        <input
-          type="text"
-          placeholder="Nombre del lugar (ej: Playa Cavancha)"
-          value={locationName}
-          onChange={(e) => setLocationName(e.target.value)}
-          className="rounded-lg border border-hairline bg-white px-4 py-3 text-sm text-ink"
-        />
-      </div>
-
-      <div className="flex flex-col gap-2">
-        <label className="text-xs font-semibold uppercase tracking-wide text-ink-muted">Número de individuos</label>
-        <div className="flex gap-2">
-          {INDIVIDUAL_COUNTS.map((n) => (
-            <button
-              key={n}
-              type="button"
-              onClick={() => setIndividualCount(n)}
-              className={`rounded-full px-4 py-2 text-sm ${
-                individualCount === n ? "bg-accent font-semibold text-paper" : "border border-hairline bg-white text-ink-muted"
-              }`}
-            >
-              {n}
-            </button>
-          ))}
-        </div>
-      </div>
-
-      <div className="flex flex-col gap-2">
-        <label className="text-xs font-semibold uppercase tracking-wide text-ink-muted">Comportamiento (opcional)</label>
-        <input
-          type="text"
-          placeholder="Ej: alimentándose, en reposo, migrando…"
-          value={behavior}
-          onChange={(e) => setBehavior(e.target.value)}
-          className="rounded-lg border border-hairline bg-white px-4 py-3 text-sm text-ink"
-        />
-      </div>
-
-      <div className="flex flex-col gap-2">
-        <label className="text-xs font-semibold uppercase tracking-wide text-ink-muted">Nivel de confianza</label>
-        <div className="flex gap-2">
-          {CONFIDENCE_LEVELS.map((c) => (
-            <button
-              key={c.value}
-              type="button"
-              onClick={() => setConfidenceLevel(c.value)}
-              className={`flex-1 rounded-full px-2 py-2 text-xs ${
-                confidenceLevel === c.value ? "bg-accent font-semibold text-paper" : "border border-hairline bg-white text-ink-muted"
-              }`}
-            >
-              {c.label}
-            </button>
-          ))}
-        </div>
-      </div>
-
-      <div className="flex items-center justify-between rounded-xl border border-hairline bg-white p-4">
-        <span className="text-sm text-ink">¿Está varado, herido o muerto?</span>
-        <button
-          type="button"
-          role="switch"
-          aria-checked={isAlert}
-          onClick={() => setIsAlert(!isAlert)}
-          className={`relative h-6 w-10 flex-shrink-0 rounded-full transition-colors ${isAlert ? "bg-alert" : "bg-hairline"}`}
-        >
-          <span className={`absolute top-1 h-4 w-4 rounded-full bg-white shadow transition-transform ${isAlert ? "translate-x-5" : "translate-x-1"}`} />
-        </button>
-      </div>
-
-      <div className="flex flex-col gap-2">
-        <label className="text-xs font-semibold uppercase tracking-wide text-ink-muted">Notas (opcional)</label>
+      {/* Notas */}
+      <label className="flex flex-col gap-2">
+        <span className={LABEL}>
+          Notas <span className="font-normal text-muted">(opcional)</span>
+        </span>
         <textarea
           rows={3}
           placeholder="Cuéntanos algo más sobre lo que viste…"
           value={notes}
           onChange={(e) => setNotes(e.target.value)}
-          className="resize-none rounded-lg border border-hairline bg-white px-4 py-3 text-sm text-ink"
+          className="w-full resize-none rounded-[10px] border border-faint bg-white px-3.5 py-3 text-[15px] text-ink placeholder:text-faint"
         />
+      </label>
+
+      {/* Alerta: casilla dentro de una caja naranja clara */}
+      <label className="flex cursor-pointer items-start gap-3 rounded-xl border border-alert bg-alert-tint p-3.5">
+        <input
+          type="checkbox"
+          checked={isAlert}
+          onChange={(e) => setIsAlert(e.target.checked)}
+          className="mt-0.5 h-5 w-5 flex-shrink-0 accent-alert"
+        />
+        <span className="flex flex-col gap-0.5">
+          <span className="text-[15px] font-semibold text-alert-text">
+            Es una alerta
+          </span>
+          <span className="text-[13px] leading-4 text-alert-text">
+            Animal varado, herido o muerto. No te acerques ni lo toques.
+          </span>
+        </span>
+      </label>
+
+      {/* Barra fija abajo con el error y el botón de enviar (en escritorio queda en el flujo normal) */}
+      <div className="sticky bottom-0 z-10 -mx-5 border-t border-hairline bg-surface px-5 py-3 lg:static lg:mx-0 lg:border-0 lg:bg-transparent lg:px-0">
+        {error && (
+          <p
+            role="alert"
+            className="mb-2 text-sm font-semibold text-alert-text"
+          >
+            {error}
+          </p>
+        )}
+        <button
+          type="submit"
+          disabled={submitting}
+          className="h-[52px] w-full rounded-xl bg-ink text-base font-semibold text-surface disabled:opacity-60"
+        >
+          {submitting
+            ? "Guardando…"
+            : mode === "create"
+              ? "Publicar avistamiento"
+              : "Guardar cambios"}
+        </button>
       </div>
-
-      {error && <p className="text-sm text-alert">{error}</p>}
-
-      <button
-        type="submit"
-        disabled={submitting}
-        className="rounded-xl bg-accent px-4 py-3.5 text-sm font-semibold text-paper disabled:opacity-60"
-      >
-        {submitting ? "Guardando…" : mode === "create" ? "Publicar observación" : "Guardar cambios"}
-      </button>
     </form>
   );
 }
 
 function CameraIcon() {
   return (
-    <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#8A8368" strokeWidth={1.6} strokeLinecap="round" strokeLinejoin="round">
+    <svg
+      width="22"
+      height="22"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth={1.6}
+      strokeLinecap="round"
+      strokeLinejoin="round"
+    >
       <rect x="3" y="7" width="18" height="13" rx="2" />
       <path d="M8 7 L9.5 4.5 L14.5 4.5 L16 7" />
       <circle cx="12" cy="13.5" r="3.2" />

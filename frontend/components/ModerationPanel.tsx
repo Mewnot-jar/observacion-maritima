@@ -65,8 +65,8 @@ export function ModerationPanel({
   if (!isModerator) return null;
 
   return (
-    <div className="flex flex-col gap-2 rounded-xl border border-hairline bg-paper-alt p-4">
-      <span className="text-xs font-semibold uppercase tracking-wide text-ink-muted">
+    <div className="flex flex-col gap-2 rounded-xl border border-hairline bg-surface-alt p-4">
+      <span className="text-xs font-semibold text-muted">
         Moderación{isHidden && " · oculta actualmente"}
       </span>
       <div className="flex gap-2">

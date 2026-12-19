@@ -3,6 +3,17 @@
 import { useEffect, useState, type SubmitEvent } from "react";
 import { createClient } from "@/lib/supabase/client";
 
+// Clases comunes de los campos de texto (48 px de alto, borde bien visible)
+const INPUT_CLASS =
+  "h-12 rounded-[10px] border border-faint bg-white px-3.5 text-[15px] text-ink placeholder:text-faint";
+
+// Clases de cada pestaña: la activa lleva subrayado naranja
+function tabClass(active: boolean) {
+  return `-mb-px min-h-[44px] border-b-[3px] text-[15px] ${
+    active ? "border-alert font-semibold text-ink" : "border-transparent font-medium text-muted"
+  }`;
+}
+
 export function LoginModal({ open, onClose }: { open: boolean; onClose: () => void }) {
   const supabase = createClient();
 
@@ -13,6 +24,7 @@ export function LoginModal({ open, onClose }: { open: boolean; onClose: () => vo
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
 
+  // Escape cierra el modal
   useEffect(() => {
     if (!open) return;
     function handleKey(e: KeyboardEvent) {
@@ -23,6 +35,12 @@ export function LoginModal({ open, onClose }: { open: boolean; onClose: () => vo
   }, [open, onClose]);
 
   if (!open) return null;
+
+  // Cambia de pestaña y borra el error anterior
+  function switchMode(next: "login" | "signup") {
+    setMode(next);
+    setError(null);
+  }
 
   async function handleSubmit(e: SubmitEvent<HTMLFormElement>) {
     e.preventDefault();
@@ -43,59 +61,117 @@ export function LoginModal({ open, onClose }: { open: boolean; onClose: () => vo
   }
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-ink/40 p-4" onClick={onClose}>
-      <div className="w-full max-w-sm rounded-2xl bg-paper p-6" onClick={(e) => e.stopPropagation()}>
-        <div className="mb-5 flex items-center justify-between">
-          <h1 className="font-serif-display text-2xl font-semibold text-ink">
+    // Fondo oscurecido: un toque fuera de la ventana la cierra
+    <div
+      className="fixed inset-0 z-50 flex items-center justify-center bg-ink/60 p-5"
+      onClick={onClose}
+    >
+      <div
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="login-title"
+        className="flex w-full max-w-sm flex-col gap-4 rounded-2xl border border-ink bg-surface px-5 pb-6 pt-2"
+        onClick={(e) => e.stopPropagation()}
+      >
+        {/* Botón de cierre arriba a la derecha (44 px de zona táctil) */}
+        <div className="-mr-3 flex justify-end">
+          <button
+            onClick={onClose}
+            aria-label="Cerrar"
+            className="flex h-11 w-11 items-center justify-center text-ink"
+          >
+            <CloseIcon />
+          </button>
+        </div>
+
+        <div className="-mt-5 flex flex-col gap-1">
+          <h1
+            id="login-title"
+            className="font-display text-2xl font-bold leading-7 tracking-tight text-ink"
+          >
             {mode === "login" ? "Inicia sesión" : "Crea tu cuenta"}
           </h1>
-          <button onClick={onClose} aria-label="Cerrar" className="text-ink-faint">
-            <CloseIcon />
+          <p className="text-sm leading-5 text-muted">
+            Para reportar un avistamiento necesitas una cuenta.
+          </p>
+        </div>
+
+        {/* Pestañas */}
+        <div role="tablist" className="flex gap-6 border-b border-hairline">
+          <button
+            type="button"
+            role="tab"
+            aria-selected={mode === "login"}
+            onClick={() => switchMode("login")}
+            className={tabClass(mode === "login")}
+          >
+            Iniciar sesión
+          </button>
+          <button
+            type="button"
+            role="tab"
+            aria-selected={mode === "signup"}
+            onClick={() => switchMode("signup")}
+            className={tabClass(mode === "signup")}
+          >
+            Crear cuenta
           </button>
         </div>
 
         <form onSubmit={handleSubmit} className="flex flex-col gap-4">
           {mode === "signup" && (
-            <input
-              type="text"
-              placeholder="Nombre para mostrar"
-              value={displayName}
-              onChange={(e) => setDisplayName(e.target.value)}
-              className="rounded-lg border border-hairline bg-white px-4 py-3 text-sm text-ink"
-            />
+            <label className="flex flex-col gap-1.5">
+              <span className="text-sm font-semibold text-ink">Nombre para mostrar</span>
+              <input
+                type="text"
+                placeholder="Cómo te verán otras personas"
+                value={displayName}
+                onChange={(e) => setDisplayName(e.target.value)}
+                className={INPUT_CLASS}
+              />
+            </label>
           )}
-          <input
-            type="email"
-            required
-            placeholder="Correo electrónico"
-            value={email}
-            onChange={(e) => setEmail(e.target.value)}
-            className="rounded-lg border border-hairline bg-white px-4 py-3 text-sm text-ink"
-          />
-          <input
-            type="password"
-            required
-            minLength={6}
-            placeholder="Contraseña"
-            value={password}
-            onChange={(e) => setPassword(e.target.value)}
-            className="rounded-lg border border-hairline bg-white px-4 py-3 text-sm text-ink"
-          />
 
-          {error && <p className="text-sm text-alert">{error}</p>}
+          <label className="flex flex-col gap-1.5">
+            <span className="text-sm font-semibold text-ink">Correo electrónico</span>
+            <input
+              type="email"
+              required
+              placeholder="nombre@correo.com"
+              value={email}
+              onChange={(e) => setEmail(e.target.value)}
+              className={INPUT_CLASS}
+            />
+          </label>
+
+          <label className="flex flex-col gap-1.5">
+            <span className="text-sm font-semibold text-ink">Contraseña</span>
+            <input
+              type="password"
+              required
+              minLength={6}
+              placeholder="Mínimo 6 caracteres"
+              value={password}
+              onChange={(e) => setPassword(e.target.value)}
+              className={INPUT_CLASS}
+            />
+          </label>
+
+          {/* Mensaje de error de Supabase, en el texto de alerta (buen contraste) */}
+          {error && (
+            <p role="alert" className="text-sm font-semibold text-alert-text">
+              {error}
+            </p>
+          )}
 
           <button
             type="submit"
             disabled={loading}
-            className="rounded-xl bg-accent px-4 py-3 text-sm font-semibold text-paper disabled:opacity-60"
+            className="h-[52px] rounded-xl bg-ink text-base font-semibold text-surface disabled:opacity-60"
           >
             {loading ? "Cargando…" : mode === "login" ? "Iniciar sesión" : "Crear cuenta"}
           </button>
         </form>
-
-        <button onClick={() => setMode(mode === "login" ? "signup" : "login")} className="mt-4 text-sm text-ink-muted">
-          {mode === "login" ? "¿No tienes cuenta? Crear una" : "¿Ya tienes cuenta? Inicia sesión"}
-        </button>
       </div>
     </div>
   );
@@ -103,7 +179,7 @@ export function LoginModal({ open, onClose }: { open: boolean; onClose: () => vo
 
 function CloseIcon() {
   return (
-    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round">
+    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
       <line x1="18" y1="6" x2="6" y2="18" />
       <line x1="6" y1="6" x2="18" y2="18" />
     </svg>
