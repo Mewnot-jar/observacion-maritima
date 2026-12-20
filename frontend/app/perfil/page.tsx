@@ -13,6 +13,7 @@ import { timeAgo } from "@/lib/format";
 import { LogoutIcon, MoreIcon } from "@/components/Icons";
 import { SightingSymbol } from "@/components/SightingSymbol";
 import { StatusTag } from "@/components/StatusTag";
+import { Spinner } from "@/components/Spinner";
 
 const supabase = createClient();
 
@@ -25,6 +26,7 @@ export default function PerfilPage() {
   const [deletingId, setDeletingId] = useState<string | null>(null);
   const [menuId, setMenuId] = useState<string | null>(null); // fila con el menú "⋮" abierto
   const signingOut = useRef(false); // true cuando la persona pulsó "Salir"
+  const [signOutPending, setSignOutPending] = useState(false);
 
   // Sin sesión: vuelve al inicio. Solo se abre el login si NO fue un cierre voluntario.
   useEffect(() => {
@@ -54,6 +56,7 @@ export default function PerfilPage() {
   }, []);
 
   async function handleSignOut() {
+    setSignOutPending(true);
     signingOut.current = true;
     await supabase.auth.signOut();
     router.replace("/");
@@ -65,10 +68,13 @@ export default function PerfilPage() {
     if (!confirm("¿Eliminar esta observación? No se puede deshacer.")) return;
 
     setDeletingId(id);
-    const res = await fetch(`${process.env.NEXT_PUBLIC_API_URL}/api/observations/${id}`, {
-      method: "DELETE",
-      headers: { Authorization: `Bearer ${session.access_token}` },
-    });
+    const res = await fetch(
+      `${process.env.NEXT_PUBLIC_API_URL}/api/observations/${id}`,
+      {
+        method: "DELETE",
+        headers: { Authorization: `Bearer ${session.access_token}` },
+      },
+    );
     setDeletingId(null);
 
     if (res.ok) {
@@ -89,7 +95,9 @@ export default function PerfilPage() {
           {name.charAt(0).toUpperCase()}
         </span>
         <div className="flex min-w-0 flex-1 flex-col gap-0.5">
-          <h1 className="truncate font-display text-2xl font-bold leading-7 text-ink">{name}</h1>
+          <h1 className="truncate font-display text-2xl font-bold leading-7 text-ink">
+            {name}
+          </h1>
           <span className="truncate text-[13px] text-muted">{email}</span>
           {role === "moderator" && (
             <div className="mt-1 flex">
@@ -99,14 +107,18 @@ export default function PerfilPage() {
         </div>
         <button
           onClick={handleSignOut}
-          className="flex min-h-[44px] flex-shrink-0 items-center gap-1.5 rounded-[10px] border border-ink px-3 text-sm font-semibold text-ink"
+          disabled={signOutPending}
+          aria-busy={signOutPending}
+          className="flex min-h-[44px] flex-shrink-0 items-center gap-1.5 rounded-[10px] border border-ink px-3 text-sm font-semibold text-ink disabled:opacity-70"
         >
-          <LogoutIcon />
-          Salir
+          {signOutPending ? <Spinner size={16} /> : <LogoutIcon />}
+          {signOutPending ? "Saliendo…" : "Salir"}
         </button>
       </header>
 
-      <h2 className="px-5 pb-1 pt-4 font-display text-lg font-bold text-ink">Mis avistamientos</h2>
+      <h2 className="px-5 pb-1 pt-4 font-display text-lg font-bold text-ink">
+        Mis avistamientos
+      </h2>
 
       {/* Capa invisible: un toque fuera del menú lo cierra */}
       {menuId && (
@@ -118,7 +130,11 @@ export default function PerfilPage() {
       )}
 
       <main className="flex flex-1 flex-col">
-        {observations === null && <p className="py-10 text-center text-sm text-faint">Cargando…</p>}
+        {observations === null && (
+          <p className="flex items-center justify-center gap-2 py-10 text-sm text-faint">
+            <Spinner /> Cargando…
+          </p>
+        )}
         {observations?.length === 0 && (
           <p className="py-10 text-center text-sm text-faint">
             Todavía no has publicado ninguna observación.
@@ -128,36 +144,59 @@ export default function PerfilPage() {
         {observations?.map((obs) => {
           const kind = getKind(obs);
           const status = statusText(obs, kind);
-          const tone = kind === "alert" ? "alert" : kind === "doubt" ? "doubt" : "verified";
+          const tone =
+            kind === "alert"
+              ? "alert"
+              : kind === "doubt"
+                ? "doubt"
+                : "verified";
           const speciesName = obs.species_common_name ?? "Sin identificar";
 
           return (
             <div
               key={obs.id}
-              className="relative flex items-center gap-1 border-b border-hairline py-3 pl-5"
+              className={`relative flex items-center gap-1 border-b border-hairline py-3 pl-5 ${
+                deletingId === obs.id ? "opacity-50" : ""
+              }`}
             >
-              <Link href={`/observaciones/${obs.id}`} className="flex min-w-0 flex-1 items-center gap-3.5">
+              <Link
+                href={`/observaciones/${obs.id}`}
+                className="flex min-w-0 flex-1 items-center gap-3.5"
+              >
                 <SightingSymbol kind={kind} />
                 <div className="flex min-w-0 flex-1 flex-col gap-1">
-                  <span className="font-display text-base font-bold leading-5 text-ink">{speciesName}</span>
+                  <span className="font-display text-base font-bold leading-5 text-ink">
+                    {speciesName}
+                  </span>
                   <span className="text-[13px] text-muted">
-                    {obs.location_name ?? "Ubicación sin nombre"} · {timeAgo(obs.observed_at)}
+                    {obs.location_name ?? "Ubicación sin nombre"} ·{" "}
+                    {timeAgo(obs.observed_at)}
                   </span>
                   <div className="flex flex-wrap gap-1.5">
                     {status && <StatusTag tone={tone}>{status}</StatusTag>}
-                    {obs.is_hidden && <StatusTag tone="neutral">Oculta por un moderador</StatusTag>}
+                    {obs.is_hidden && (
+                      <StatusTag tone="neutral">
+                        Oculta por un moderador
+                      </StatusTag>
+                    )}
                   </div>
                 </div>
               </Link>
 
-              <button
-                aria-label={`Opciones de ${speciesName}`}
-                aria-expanded={menuId === obs.id}
-                onClick={() => setMenuId(menuId === obs.id ? null : obs.id)}
-                className="flex h-11 w-11 flex-shrink-0 items-center justify-center text-ink"
-              >
-                <MoreIcon />
-              </button>
+              {deletingId === obs.id ? (
+                <span className="flex h-11 w-11 flex-shrink-0 items-center justify-center text-ink">
+                  <Spinner />
+                </span>
+              ) : (
+                <button
+                  aria-label={`Opciones de ${speciesName}`}
+                  aria-expanded={menuId === obs.id}
+                  onClick={() => setMenuId(menuId === obs.id ? null : obs.id)}
+                  className="flex h-11 w-11 flex-shrink-0 items-center justify-center text-ink"
+                >
+                  <MoreIcon />
+                </button>
+              )}
 
               {menuId === obs.id && (
                 <div className="absolute right-3 top-12 z-20 w-40 rounded-xl border border-ink bg-surface py-1">
