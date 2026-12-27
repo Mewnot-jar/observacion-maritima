@@ -6,6 +6,7 @@ import { useRouter } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
 import { SpeciesAutocomplete } from "@/components/SpeciesAutocomplete";
 import { Spinner } from "@/components/Spinner";
+import { shrinkImage } from "@/lib/image";
 import type { Observation } from "@/lib/api";
 
 const LocationPicker = dynamic(
@@ -111,6 +112,8 @@ export function ObservationForm({
 
   const [error, setError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
+  // Mientras se achican las fotos, el botón de publicar espera para no dejarlas fuera
+  const [processingPhotos, setProcessingPhotos] = useState(false);
 
   function useMyLocation() {
     navigator.geolocation.getCurrentPosition(
@@ -121,13 +124,18 @@ export function ObservationForm({
   }
 
   // Suma las fotos elegidas a las que ya hay (la cámara entrega una por vez)
-  function addPhotos(files: FileList | null) {
+  async function addPhotos(files: FileList | null) {
     if (!files || files.length === 0) return;
-    const added = Array.from(files).map((file) => ({
-      file,
-      url: URL.createObjectURL(file),
-    }));
+    // Copia de la lista ANTES del primer await: el input se vacía justo después
+    const selected = Array.from(files);
+    setProcessingPhotos(true);
+    const added: PhotoItem[] = [];
+    for (const original of selected) {
+      const file = await shrinkImage(original);
+      added.push({ file, url: URL.createObjectURL(file) });
+    }
     setPhotos((prev) => [...prev, ...added]);
+    setProcessingPhotos(false);
   }
 
   function removePhoto(index: number) {
@@ -178,14 +186,24 @@ export function ObservationForm({
         ? `${process.env.NEXT_PUBLIC_API_URL}/api/observations`
         : `${process.env.NEXT_PUBLIC_API_URL}/api/observations/${observation!.id}`;
 
-    const res = await fetch(url, {
-      method: mode === "create" ? "POST" : "PATCH",
-      headers: {
-        "Content-Type": "application/json",
-        Authorization: `Bearer ${token}`,
-      },
-      body: JSON.stringify(body),
-    });
+    let res: Response;
+    try {
+      res = await fetch(url, {
+        method: mode === "create" ? "POST" : "PATCH",
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: `Bearer ${token}`,
+        },
+        body: JSON.stringify(body),
+      });
+    } catch {
+      // Sin conexión con el servidor: se desbloquea la pantalla y se avisa
+      setSubmitting(false);
+      setError(
+        "No se pudo conectar con el servidor. Revisa tu internet e intenta de nuevo.",
+      );
+      return;
+    }
 
     if (!res.ok) {
       setSubmitting(false);
@@ -199,14 +217,18 @@ export function ObservationForm({
       for (const photo of photos) {
         const formData = new FormData();
         formData.append("file", photo.file);
-        await fetch(
-          `${process.env.NEXT_PUBLIC_API_URL}/api/observations/${saved.id}/media`,
-          {
-            method: "POST",
-            headers: { Authorization: `Bearer ${token}` },
-            body: formData,
-          },
-        );
+        try {
+          await fetch(
+            `${process.env.NEXT_PUBLIC_API_URL}/api/observations/${saved.id}/media`,
+            {
+              method: "POST",
+              headers: { Authorization: `Bearer ${token}` },
+              body: formData,
+            },
+          );
+        } catch {
+          // Pendiente xd
+        }
       }
       photos.forEach((p) => URL.revokeObjectURL(p.url)); // libera las vistas previas
       router.push("/");
@@ -217,281 +239,314 @@ export function ObservationForm({
   }
 
   return (
-    <form onSubmit={handleSubmit} className="flex flex-col gap-5">
-      {/* Foto: lo primero del formulario, solo al crear */}
-      {mode === "create" && (
-        <div className="flex flex-col gap-1.5">
-          <span className={LABEL}>
-            Foto <span className="font-normal text-muted">(opcional)</span>
-          </span>
+    <>
+      <form
+        onSubmit={handleSubmit}
+        inert={submitting}
+        className="flex flex-col gap-5"
+      >
+        {/* Foto: lo primero del formulario, solo al crear */}
+        {mode === "create" && (
+          <div className="flex flex-col gap-1.5">
+            <span className={LABEL}>
+              Foto <span className="font-normal text-muted">(opcional)</span>
+            </span>
 
-          {/* Selectores reales, ocultos: los botones de abajo los abren */}
-          <input
-            ref={cameraInputRef}
-            type="file"
-            accept="image/*"
-            capture="environment"
-            onChange={(e) => {
-              addPhotos(e.target.files);
-              e.target.value = "";
-            }}
-            className="hidden"
-          />
-          <input
-            ref={galleryInputRef}
-            type="file"
-            accept="image/jpeg,image/png,image/webp"
-            multiple
-            onChange={(e) => {
-              addPhotos(e.target.files);
-              e.target.value = "";
-            }}
-            className="hidden"
-          />
+            {/* Selectores reales, ocultos: los botones de abajo los abren */}
+            <input
+              ref={cameraInputRef}
+              type="file"
+              accept="image/*"
+              capture="environment"
+              onChange={(e) => {
+                addPhotos(e.target.files);
+                e.target.value = "";
+              }}
+              className="hidden"
+            />
+            <input
+              ref={galleryInputRef}
+              type="file"
+              accept="image/jpeg,image/png,image/webp"
+              multiple
+              onChange={(e) => {
+                addPhotos(e.target.files);
+                e.target.value = "";
+              }}
+              className="hidden"
+            />
 
-          {photos.length === 0 ? (
-            <button
-              type="button"
-              onClick={() => cameraInputRef.current?.click()}
-              className="flex h-40 flex-col items-center justify-center gap-2.5 rounded-xl bg-ink text-[17px] font-semibold text-surface"
-            >
-              <CameraIcon size={38} />
-              Tomar foto
-            </button>
-          ) : (
-            <div className="flex flex-wrap gap-2">
-              {photos.map((photo, i) => (
-                <div
-                  key={photo.url}
-                  className="relative h-20 w-20 overflow-hidden rounded-[10px] border border-ink"
-                >
-                  <img
-                    src={photo.url}
-                    alt={`Foto ${i + 1}`}
-                    className="h-full w-full object-cover"
-                  />
-                  <button
-                    type="button"
-                    aria-label={`Quitar foto ${i + 1}`}
-                    onClick={() => removePhoto(i)}
-                    className="absolute right-0 top-0 flex h-11 w-11 items-start justify-end p-1"
-                  >
-                    <span className="flex h-[22px] w-[22px] items-center justify-center rounded-full bg-ink text-surface">
-                      <XIcon />
-                    </span>
-                  </button>
-                </div>
-              ))}
+            {photos.length === 0 ? (
               <button
                 type="button"
-                aria-label="Tomar otra foto"
                 onClick={() => cameraInputRef.current?.click()}
-                className="flex h-20 w-20 flex-col items-center justify-center gap-1 rounded-[10px] border-[1.5px] border-dashed border-ink text-xs font-semibold text-ink"
+                className="flex h-40 flex-col items-center justify-center gap-2.5 rounded-xl bg-ink text-[17px] font-semibold text-surface"
               >
-                <CameraIcon size={22} />
-                Otra foto
+                <CameraIcon size={38} />
+                Tomar foto
               </button>
+            ) : (
+              <div className="flex flex-wrap gap-2">
+                {photos.map((photo, i) => (
+                  <div
+                    key={photo.url}
+                    className="relative h-20 w-20 overflow-hidden rounded-[10px] border border-ink"
+                  >
+                    <img
+                      src={photo.url}
+                      alt={`Foto ${i + 1}`}
+                      className="h-full w-full object-cover"
+                    />
+                    <button
+                      type="button"
+                      aria-label={`Quitar foto ${i + 1}`}
+                      onClick={() => removePhoto(i)}
+                      className="absolute right-0 top-0 flex h-11 w-11 items-start justify-end p-1"
+                    >
+                      <span className="flex h-[22px] w-[22px] items-center justify-center rounded-full bg-ink text-surface">
+                        <XIcon />
+                      </span>
+                    </button>
+                  </div>
+                ))}
+                <button
+                  type="button"
+                  aria-label="Tomar otra foto"
+                  onClick={() => cameraInputRef.current?.click()}
+                  className="flex h-20 w-20 flex-col items-center justify-center gap-1 rounded-[10px] border-[1.5px] border-dashed border-ink text-xs font-semibold text-ink"
+                >
+                  <CameraIcon size={22} />
+                  Otra foto
+                </button>
+              </div>
+            )}
+
+            <div className="flex items-center justify-between gap-2">
+              <button
+                type="button"
+                onClick={() => galleryInputRef.current?.click()}
+                className="min-h-[44px] px-0.5 text-sm font-semibold text-ink underline"
+              >
+                o elegir de la galería
+              </button>
+              {processingPhotos ? (
+                <span className="flex items-center gap-1.5 text-[13px] text-muted">
+                  <Spinner size={14} />
+                  Preparando foto…
+                </span>
+              ) : (
+                <span className="text-[13px] text-muted">JPEG, PNG o WebP</span>
+              )}
             </div>
-          )}
-
-          <div className="flex items-center justify-between gap-2">
-            <button
-              type="button"
-              onClick={() => galleryInputRef.current?.click()}
-              className="min-h-[44px] px-0.5 text-sm font-semibold text-ink underline"
-            >
-              o elegir de la galería
-            </button>
-            <span className="text-[13px] text-muted">JPEG, PNG o WebP</span>
           </div>
-        </div>
-      )}
-      {/* Categoría */}
-      <fieldset className="flex flex-col">
-        <legend className={`${LABEL} mb-2`}>Categoría</legend>
-        <div className="flex flex-wrap gap-2">
-          {CATEGORIES.map((c) => (
-            <button
-              key={c.value}
-              type="button"
-              aria-pressed={category === c.value}
-              onClick={() => setCategory(c.value)}
-              className={chipClass(category === c.value)}
-            >
-              {c.label}
-            </button>
-          ))}
-        </div>
-      </fieldset>
+        )}
+        {/* Categoría */}
+        <fieldset className="flex flex-col">
+          <legend className={`${LABEL} mb-2`}>Categoría</legend>
+          <div className="flex flex-wrap gap-2">
+            {CATEGORIES.map((c) => (
+              <button
+                key={c.value}
+                type="button"
+                aria-pressed={category === c.value}
+                onClick={() => setCategory(c.value)}
+                className={chipClass(category === c.value)}
+              >
+                {c.label}
+              </button>
+            ))}
+          </div>
+        </fieldset>
 
-      {/* Especie (el autocompletado se restiliza en la siguiente etapa) */}
-      <div className="flex flex-col gap-2">
-        <span className={LABEL}>
-          Especie <span className="font-normal text-muted">(opcional)</span>
-        </span>
-        <SpeciesAutocomplete value={species} onSelect={setSpecies} />
-      </div>
-
-      {/* Ubicación: mapa con pin, ayuda, botón y nombre del lugar */}
-      <div className="flex flex-col gap-2">
-        <span className={LABEL}>Ubicación</span>
-        <div className="isolate h-40 overflow-hidden rounded-xl border border-ink lg:h-64">
-          <LocationPicker position={position} onChange={setPosition} />
-        </div>
-        <div className="flex items-center justify-between gap-3">
-          <span className="text-[13px] leading-4 text-muted">
-            Toca el mapa para mover el pin
+        {/* Especie (el autocompletado se restiliza en la siguiente etapa) */}
+        <div className="flex flex-col gap-2">
+          <span className={LABEL}>
+            Especie <span className="font-normal text-muted">(opcional)</span>
           </span>
-          <button
-            type="button"
-            onClick={useMyLocation}
-            className="min-h-[44px] flex-shrink-0 rounded-[10px] border border-ink px-3 text-sm font-semibold text-ink"
+          <SpeciesAutocomplete value={species} onSelect={setSpecies} />
+        </div>
+
+        {/* Ubicación: mapa con pin, ayuda, botón y nombre del lugar */}
+        <div className="flex flex-col gap-2">
+          <span className={LABEL}>Ubicación</span>
+          <div className="isolate h-40 overflow-hidden rounded-xl border border-ink lg:h-64">
+            <LocationPicker position={position} onChange={setPosition} />
+          </div>
+          <div className="flex items-center justify-between gap-3">
+            <span className="text-[13px] leading-4 text-muted">
+              Toca el mapa para mover el pin
+            </span>
+            <button
+              type="button"
+              onClick={useMyLocation}
+              className="min-h-[44px] flex-shrink-0 rounded-[10px] border border-ink px-3 text-sm font-semibold text-ink"
+            >
+              Usar mi ubicación
+            </button>
+          </div>
+          <input
+            type="text"
+            aria-label="Nombre del lugar"
+            placeholder="Nombre del lugar (ej: Playa Cavancha)"
+            value={locationName}
+            onChange={(e) => setLocationName(e.target.value)}
+            className={INPUT}
+          />
+        </div>
+
+        {/* Fecha y hora */}
+        <label className="flex flex-col gap-2">
+          <span className={LABEL}>Fecha y hora</span>
+          <input
+            type="datetime-local"
+            required
+            value={observedAt}
+            onChange={(e) => setObservedAt(e.target.value)}
+            className={INPUT}
+          />
+        </label>
+
+        {/* Cantidad de individuos */}
+        <fieldset className="flex flex-col">
+          <legend className={`${LABEL} mb-2`}>Cantidad de individuos</legend>
+          <div className="flex flex-wrap gap-2">
+            {INDIVIDUAL_COUNTS.map((n) => (
+              <button
+                key={n}
+                type="button"
+                aria-pressed={individualCount === n}
+                onClick={() => setIndividualCount(n)}
+                className={chipClass(individualCount === n)}
+              >
+                {n}
+              </button>
+            ))}
+          </div>
+        </fieldset>
+        {/* Nivel de confianza: control segmentado de tres opciones */}
+        <fieldset className="flex flex-col">
+          <legend className={`${LABEL} mb-2`}>Nivel de confianza</legend>
+          <div
+            role="radiogroup"
+            className="flex overflow-hidden rounded-[10px] border border-ink"
           >
-            Usar mi ubicación
+            {CONFIDENCE_LEVELS.map((c, i) => (
+              <button
+                key={c.value}
+                type="button"
+                role="radio"
+                aria-checked={confidenceLevel === c.value}
+                onClick={() => setConfidenceLevel(c.value)}
+                className={`min-h-[44px] flex-1 px-1 text-[13px] leading-tight ${
+                  i > 0 ? "border-l border-ink" : ""
+                } ${
+                  confidenceLevel === c.value
+                    ? "bg-ink font-semibold text-surface"
+                    : "bg-transparent font-medium text-ink"
+                }`}
+              >
+                {c.label}
+              </button>
+            ))}
+          </div>
+        </fieldset>
+
+        {/* Comportamiento */}
+        <label className="flex flex-col gap-2">
+          <span className={LABEL}>
+            Comportamiento{" "}
+            <span className="font-normal text-muted">(opcional)</span>
+          </span>
+          <input
+            type="text"
+            placeholder="Ej: alimentándose, en reposo, migrando…"
+            value={behavior}
+            onChange={(e) => setBehavior(e.target.value)}
+            className={INPUT}
+          />
+        </label>
+        {/* Notas */}
+        <label className="flex flex-col gap-2">
+          <span className={LABEL}>
+            Notas <span className="font-normal text-muted">(opcional)</span>
+          </span>
+          <textarea
+            rows={3}
+            placeholder="Cuéntanos algo más sobre lo que viste…"
+            value={notes}
+            onChange={(e) => setNotes(e.target.value)}
+            className="w-full resize-none rounded-[10px] border border-faint bg-white px-3.5 py-3 text-[15px] text-ink placeholder:text-faint"
+          />
+        </label>
+
+        {/* Alerta: casilla dentro de una caja naranja clara */}
+        <label className="flex cursor-pointer items-start gap-3 rounded-xl border border-alert bg-alert-tint p-3.5">
+          <input
+            type="checkbox"
+            checked={isAlert}
+            onChange={(e) => setIsAlert(e.target.checked)}
+            className="mt-0.5 h-5 w-5 flex-shrink-0 accent-alert"
+          />
+          <span className="flex flex-col gap-0.5">
+            <span className="text-[15px] font-semibold text-alert-text">
+              Es una alerta
+            </span>
+            <span className="text-[13px] leading-4 text-alert-text">
+              Animal varado, herido o muerto. No te acerques ni lo toques.
+            </span>
+          </span>
+        </label>
+
+        {/* Barra fija abajo con el error y el botón de enviar (en escritorio queda en el flujo normal) */}
+        <div className="sticky bottom-0 z-10 -mx-5 border-t border-hairline bg-surface px-5 py-3 lg:static lg:mx-0 lg:border-0 lg:bg-transparent lg:px-0">
+          {error && (
+            <p
+              role="alert"
+              className="mb-2 text-sm font-semibold text-alert-text"
+            >
+              {error}
+            </p>
+          )}
+          <button
+            type="submit"
+            disabled={submitting || processingPhotos}
+            aria-busy={submitting}
+            className="inline-flex h-[52px] w-full items-center justify-center gap-2 rounded-xl bg-ink text-base font-semibold text-surface disabled:opacity-70"
+          >
+            {submitting ? (
+              <>
+                <Spinner />
+                {mode === "create" ? "Publicando…" : "Guardando…"}
+              </>
+            ) : mode === "create" ? (
+              "Publicar avistamiento"
+            ) : (
+              "Guardar cambios"
+            )}
           </button>
         </div>
-        <input
-          type="text"
-          aria-label="Nombre del lugar"
-          placeholder="Nombre del lugar (ej: Playa Cavancha)"
-          value={locationName}
-          onChange={(e) => setLocationName(e.target.value)}
-          className={INPUT}
-        />
-      </div>
-
-      {/* Fecha y hora */}
-      <label className="flex flex-col gap-2">
-        <span className={LABEL}>Fecha y hora</span>
-        <input
-          type="datetime-local"
-          required
-          value={observedAt}
-          onChange={(e) => setObservedAt(e.target.value)}
-          className={INPUT}
-        />
-      </label>
-
-      {/* Cantidad de individuos */}
-      <fieldset className="flex flex-col">
-        <legend className={`${LABEL} mb-2`}>Cantidad de individuos</legend>
-        <div className="flex flex-wrap gap-2">
-          {INDIVIDUAL_COUNTS.map((n) => (
-            <button
-              key={n}
-              type="button"
-              aria-pressed={individualCount === n}
-              onClick={() => setIndividualCount(n)}
-              className={chipClass(individualCount === n)}
-            >
-              {n}
-            </button>
-          ))}
-        </div>
-      </fieldset>
-      {/* Nivel de confianza: control segmentado de tres opciones */}
-      <fieldset className="flex flex-col">
-        <legend className={`${LABEL} mb-2`}>Nivel de confianza</legend>
+      </form>
+      {/* Mientras se publica: capa oscura que tapa todo y bloquea toques */}
+      {submitting && (
         <div
-          role="radiogroup"
-          className="flex overflow-hidden rounded-[10px] border border-ink"
+          role="status"
+          aria-live="polite"
+          className="fixed inset-0 z-50 flex flex-col items-center justify-center gap-3 bg-ink/75 px-6 text-center text-surface"
         >
-          {CONFIDENCE_LEVELS.map((c, i) => (
-            <button
-              key={c.value}
-              type="button"
-              role="radio"
-              aria-checked={confidenceLevel === c.value}
-              onClick={() => setConfidenceLevel(c.value)}
-              className={`min-h-[44px] flex-1 px-1 text-[13px] leading-tight ${
-                i > 0 ? "border-l border-ink" : ""
-              } ${
-                confidenceLevel === c.value
-                  ? "bg-ink font-semibold text-surface"
-                  : "bg-transparent font-medium text-ink"
-              }`}
-            >
-              {c.label}
-            </button>
-          ))}
-        </div>
-      </fieldset>
-
-      {/* Comportamiento */}
-      <label className="flex flex-col gap-2">
-        <span className={LABEL}>
-          Comportamiento{" "}
-          <span className="font-normal text-muted">(opcional)</span>
-        </span>
-        <input
-          type="text"
-          placeholder="Ej: alimentándose, en reposo, migrando…"
-          value={behavior}
-          onChange={(e) => setBehavior(e.target.value)}
-          className={INPUT}
-        />
-      </label>
-      {/* Notas */}
-      <label className="flex flex-col gap-2">
-        <span className={LABEL}>
-          Notas <span className="font-normal text-muted">(opcional)</span>
-        </span>
-        <textarea
-          rows={3}
-          placeholder="Cuéntanos algo más sobre lo que viste…"
-          value={notes}
-          onChange={(e) => setNotes(e.target.value)}
-          className="w-full resize-none rounded-[10px] border border-faint bg-white px-3.5 py-3 text-[15px] text-ink placeholder:text-faint"
-        />
-      </label>
-
-      {/* Alerta: casilla dentro de una caja naranja clara */}
-      <label className="flex cursor-pointer items-start gap-3 rounded-xl border border-alert bg-alert-tint p-3.5">
-        <input
-          type="checkbox"
-          checked={isAlert}
-          onChange={(e) => setIsAlert(e.target.checked)}
-          className="mt-0.5 h-5 w-5 flex-shrink-0 accent-alert"
-        />
-        <span className="flex flex-col gap-0.5">
-          <span className="text-[15px] font-semibold text-alert-text">
-            Es una alerta
-          </span>
-          <span className="text-[13px] leading-4 text-alert-text">
-            Animal varado, herido o muerto. No te acerques ni lo toques.
-          </span>
-        </span>
-      </label>
-
-      {/* Barra fija abajo con el error y el botón de enviar (en escritorio queda en el flujo normal) */}
-      <div className="sticky bottom-0 z-10 -mx-5 border-t border-hairline bg-surface px-5 py-3 lg:static lg:mx-0 lg:border-0 lg:bg-transparent lg:px-0">
-        {error && (
-          <p
-            role="alert"
-            className="mb-2 text-sm font-semibold text-alert-text"
-          >
-            {error}
+          <Spinner size={36} />
+          <p className="text-base font-semibold">
+            {mode === "create"
+              ? "Publicando tu avistamiento…"
+              : "Guardando cambios…"}
           </p>
-        )}
-        <button
-          type="submit"
-          disabled={submitting}
-          aria-busy={submitting}
-          className="inline-flex h-[52px] w-full items-center justify-center gap-2 rounded-xl bg-ink text-base font-semibold text-surface disabled:opacity-70"
-        >
-          {submitting ? (
-            <>
-              <Spinner />
-              {mode === "create" ? "Publicando…" : "Guardando…"}
-            </>
-          ) : mode === "create" ? (
-            "Publicar avistamiento"
-          ) : (
-            "Guardar cambios"
+          {mode === "create" && photos.length > 0 && (
+            <p className="text-sm">
+              Subiendo las fotos. No cierres esta pantalla.
+            </p>
           )}
-        </button>
-      </div>
-    </form>
+        </div>
+      )}
+    </>
   );
 }
 
