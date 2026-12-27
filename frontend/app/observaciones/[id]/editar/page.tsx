@@ -7,6 +7,7 @@ import { ObservationForm } from "@/components/ObservationForm";
 import type { Observation } from "@/lib/api";
 import Link from "next/link";
 import { BackIcon } from "@/components/Icons";
+import { FormPageSkeleton } from "@/components/FormPageSkeleton";
 
 export default function EditarObservacionPage() {
   const router = useRouter();
@@ -36,7 +37,7 @@ export default function EditarObservacionPage() {
       });
   }, [session, params.id]);
 
-  if (authLoading || !session) return null;
+  if (!authLoading && !session) return null; // ya se redirigió al inicio
   if (notFound)
     return (
       <div className="mx-auto flex max-w-md flex-col gap-3 p-5">
@@ -51,7 +52,16 @@ export default function EditarObservacionPage() {
         </Link>
       </div>
     );
-  if (!observation) return null;
+  // Mientras se revisa la sesión o llega la observación, se muestra el esqueleto
+  if (authLoading || !observation) {
+    return (
+      <FormPageSkeleton
+        title="Editar observación"
+        backHref="/perfil"
+        backLabel="Volver a mi perfil"
+      />
+    );
+  }
 
   return (
     <div className="mx-auto flex min-h-screen max-w-md flex-col bg-surface lg:max-w-xl">
