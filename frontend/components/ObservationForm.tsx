@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, type SubmitEvent } from "react";
+import { useRef, useState, type SubmitEvent } from "react";
 import dynamic from "next/dynamic";
 import { useRouter } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
@@ -53,7 +53,8 @@ type Species = {
   scientific_name: string | null;
   category: string;
 };
-
+// Cada foto guarda el archivo y su vista previa (se libera al quitarla o al publicar)
+type PhotoItem = { file: File; url: string };
 // datetime-local necesita "YYYY-MM-DDTHH:mm", sin segundos ni zona horaria
 function toDatetimeLocal(iso: string): string {
   const d = new Date(iso);
@@ -103,7 +104,10 @@ export function ObservationForm({
   );
   const [isAlert, setIsAlert] = useState(observation?.is_alert ?? false);
   const [notes, setNotes] = useState(observation?.notes ?? "");
-  const [photos, setPhotos] = useState<File[]>([]);
+  const [photos, setPhotos] = useState<PhotoItem[]>([]);
+  // Dos selectores de archivo ocultos: uno abre la cámara, otro la galería
+  const cameraInputRef = useRef<HTMLInputElement>(null);
+  const galleryInputRef = useRef<HTMLInputElement>(null);
 
   const [error, setError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
@@ -114,6 +118,21 @@ export function ObservationForm({
         setPosition({ lat: pos.coords.latitude, lng: pos.coords.longitude }),
       () => setError("No se pudo acceder a tu ubicación."),
     );
+  }
+
+  // Suma las fotos elegidas a las que ya hay (la cámara entrega una por vez)
+  function addPhotos(files: FileList | null) {
+    if (!files || files.length === 0) return;
+    const added = Array.from(files).map((file) => ({
+      file,
+      url: URL.createObjectURL(file),
+    }));
+    setPhotos((prev) => [...prev, ...added]);
+  }
+
+  function removePhoto(index: number) {
+    URL.revokeObjectURL(photos[index].url);
+    setPhotos(photos.filter((_, i) => i !== index));
   }
 
   async function handleSubmit(e: SubmitEvent<HTMLFormElement>) {
@@ -179,7 +198,7 @@ export function ObservationForm({
     if (mode === "create") {
       for (const photo of photos) {
         const formData = new FormData();
-        formData.append("file", photo);
+        formData.append("file", photo.file);
         await fetch(
           `${process.env.NEXT_PUBLIC_API_URL}/api/observations/${saved.id}/media`,
           {
@@ -189,6 +208,7 @@ export function ObservationForm({
           },
         );
       }
+      photos.forEach((p) => URL.revokeObjectURL(p.url)); // libera las vistas previas
       router.push("/");
     } else {
       router.push(`/observaciones/${saved.id}`);
@@ -198,6 +218,94 @@ export function ObservationForm({
 
   return (
     <form onSubmit={handleSubmit} className="flex flex-col gap-5">
+      {/* Foto: lo primero del formulario, solo al crear */}
+      {mode === "create" && (
+        <div className="flex flex-col gap-1.5">
+          <span className={LABEL}>
+            Foto <span className="font-normal text-muted">(opcional)</span>
+          </span>
+
+          {/* Selectores reales, ocultos: los botones de abajo los abren */}
+          <input
+            ref={cameraInputRef}
+            type="file"
+            accept="image/*"
+            capture="environment"
+            onChange={(e) => {
+              addPhotos(e.target.files);
+              e.target.value = "";
+            }}
+            className="hidden"
+          />
+          <input
+            ref={galleryInputRef}
+            type="file"
+            accept="image/jpeg,image/png,image/webp"
+            multiple
+            onChange={(e) => {
+              addPhotos(e.target.files);
+              e.target.value = "";
+            }}
+            className="hidden"
+          />
+
+          {photos.length === 0 ? (
+            <button
+              type="button"
+              onClick={() => cameraInputRef.current?.click()}
+              className="flex h-40 flex-col items-center justify-center gap-2.5 rounded-xl bg-ink text-[17px] font-semibold text-surface"
+            >
+              <CameraIcon size={38} />
+              Tomar foto
+            </button>
+          ) : (
+            <div className="flex flex-wrap gap-2">
+              {photos.map((photo, i) => (
+                <div
+                  key={photo.url}
+                  className="relative h-20 w-20 overflow-hidden rounded-[10px] border border-ink"
+                >
+                  <img
+                    src={photo.url}
+                    alt={`Foto ${i + 1}`}
+                    className="h-full w-full object-cover"
+                  />
+                  <button
+                    type="button"
+                    aria-label={`Quitar foto ${i + 1}`}
+                    onClick={() => removePhoto(i)}
+                    className="absolute right-0 top-0 flex h-11 w-11 items-start justify-end p-1"
+                  >
+                    <span className="flex h-[22px] w-[22px] items-center justify-center rounded-full bg-ink text-surface">
+                      <XIcon />
+                    </span>
+                  </button>
+                </div>
+              ))}
+              <button
+                type="button"
+                aria-label="Tomar otra foto"
+                onClick={() => cameraInputRef.current?.click()}
+                className="flex h-20 w-20 flex-col items-center justify-center gap-1 rounded-[10px] border-[1.5px] border-dashed border-ink text-xs font-semibold text-ink"
+              >
+                <CameraIcon size={22} />
+                Otra foto
+              </button>
+            </div>
+          )}
+
+          <div className="flex items-center justify-between gap-2">
+            <button
+              type="button"
+              onClick={() => galleryInputRef.current?.click()}
+              className="min-h-[44px] px-0.5 text-sm font-semibold text-ink underline"
+            >
+              o elegir de la galería
+            </button>
+            <span className="text-[13px] text-muted">JPEG, PNG o WebP</span>
+          </div>
+        </div>
+      )}
       {/* Categoría */}
       <fieldset className="flex flex-col">
         <legend className={`${LABEL} mb-2`}>Categoría</legend>
@@ -323,40 +431,6 @@ export function ObservationForm({
           className={INPUT}
         />
       </label>
-
-      {/* Fotos: solo al crear. El input real está oculto pero sigue siendo accesible con teclado */}
-      {mode === "create" && (
-        <div className="flex flex-col gap-2">
-          <span className={LABEL}>
-            Fotos <span className="font-normal text-muted">(opcional)</span>
-          </span>
-          <label className="flex min-h-[96px] cursor-pointer flex-col items-center justify-center gap-1.5 rounded-xl border-[1.5px] border-dashed border-ink px-3 text-ink focus-within:outline-3 focus-within:outline-offset-2 focus-within:outline-alert">
-            <CameraIcon />
-            <span className="text-sm font-semibold">Agregar fotos</span>
-            <input
-              type="file"
-              accept="image/jpeg,image/png,image/webp"
-              multiple
-              onChange={(e) => setPhotos(Array.from(e.target.files ?? []))}
-              className="sr-only"
-            />
-          </label>
-          <span className="text-xs text-muted">JPEG, PNG o WebP</span>
-          {photos.length > 0 && (
-            <div className="flex gap-2 overflow-x-auto">
-              {photos.map((file, i) => (
-                <img
-                  key={i}
-                  src={URL.createObjectURL(file)}
-                  alt=""
-                  className="h-14 w-14 flex-shrink-0 rounded-lg object-cover"
-                />
-              ))}
-            </div>
-          )}
-        </div>
-      )}
-
       {/* Notas */}
       <label className="flex flex-col gap-2">
         <span className={LABEL}>
@@ -421,21 +495,40 @@ export function ObservationForm({
   );
 }
 
-function CameraIcon() {
+function CameraIcon({ size = 22 }: { size?: number }) {
   return (
     <svg
-      width="22"
-      height="22"
+      width={size}
+      height={size}
       viewBox="0 0 24 24"
       fill="none"
       stroke="currentColor"
       strokeWidth={1.6}
       strokeLinecap="round"
       strokeLinejoin="round"
+      aria-hidden="true"
     >
       <rect x="3" y="7" width="18" height="13" rx="2" />
       <path d="M8 7 L9.5 4.5 L14.5 4.5 L16 7" />
       <circle cx="12" cy="13.5" r="3.2" />
+    </svg>
+  );
+}
+
+function XIcon() {
+  return (
+    <svg
+      width="11"
+      height="11"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth={3}
+      strokeLinecap="round"
+      aria-hidden="true"
+    >
+      <line x1="18" y1="6" x2="6" y2="18" />
+      <line x1="6" y1="6" x2="18" y2="18" />
     </svg>
   );
 }
