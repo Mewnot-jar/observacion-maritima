@@ -186,14 +186,24 @@ export function ObservationForm({
         ? `${process.env.NEXT_PUBLIC_API_URL}/api/observations`
         : `${process.env.NEXT_PUBLIC_API_URL}/api/observations/${observation!.id}`;
 
-    const res = await fetch(url, {
-      method: mode === "create" ? "POST" : "PATCH",
-      headers: {
-        "Content-Type": "application/json",
-        Authorization: `Bearer ${token}`,
-      },
-      body: JSON.stringify(body),
-    });
+    let res: Response;
+    try {
+      res = await fetch(url, {
+        method: mode === "create" ? "POST" : "PATCH",
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: `Bearer ${token}`,
+        },
+        body: JSON.stringify(body),
+      });
+    } catch {
+      // Sin conexión con el servidor: se desbloquea la pantalla y se avisa
+      setSubmitting(false);
+      setError(
+        "No se pudo conectar con el servidor. Revisa tu internet e intenta de nuevo.",
+      );
+      return;
+    }
 
     if (!res.ok) {
       setSubmitting(false);
@@ -207,14 +217,18 @@ export function ObservationForm({
       for (const photo of photos) {
         const formData = new FormData();
         formData.append("file", photo.file);
-        await fetch(
-          `${process.env.NEXT_PUBLIC_API_URL}/api/observations/${saved.id}/media`,
-          {
-            method: "POST",
-            headers: { Authorization: `Bearer ${token}` },
-            body: formData,
-          },
-        );
+        try {
+          await fetch(
+            `${process.env.NEXT_PUBLIC_API_URL}/api/observations/${saved.id}/media`,
+            {
+              method: "POST",
+              headers: { Authorization: `Bearer ${token}` },
+              body: formData,
+            },
+          );
+        } catch {
+          // Pendiente xd
+        }
       }
       photos.forEach((p) => URL.revokeObjectURL(p.url)); // libera las vistas previas
       router.push("/");
