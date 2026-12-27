@@ -1,8 +1,7 @@
 "use client";
-
 import { useEffect, useState, type SubmitEvent } from "react";
 import { createClient } from "@/lib/supabase/client";
-
+import { Spinner } from "@/components/Spinner";
 // Clases comunes de los campos de texto (48 px de alto, borde bien visible)
 const INPUT_CLASS =
   "h-12 rounded-[10px] border border-faint bg-white px-3.5 text-[15px] text-ink placeholder:text-faint";
@@ -10,11 +9,19 @@ const INPUT_CLASS =
 // Clases de cada pestaña: la activa lleva subrayado naranja
 function tabClass(active: boolean) {
   return `-mb-px min-h-[44px] border-b-[3px] text-[15px] ${
-    active ? "border-alert font-semibold text-ink" : "border-transparent font-medium text-muted"
+    active
+      ? "border-alert font-semibold text-ink"
+      : "border-transparent font-medium text-muted"
   }`;
 }
 
-export function LoginModal({ open, onClose }: { open: boolean; onClose: () => void }) {
+export function LoginModal({
+  open,
+  onClose,
+}: {
+  open: boolean;
+  onClose: () => void;
+}) {
   const supabase = createClient();
 
   const [mode, setMode] = useState<"login" | "signup">("login");
@@ -121,7 +128,9 @@ export function LoginModal({ open, onClose }: { open: boolean; onClose: () => vo
         <form onSubmit={handleSubmit} className="flex flex-col gap-4">
           {mode === "signup" && (
             <label className="flex flex-col gap-1.5">
-              <span className="text-sm font-semibold text-ink">Nombre para mostrar</span>
+              <span className="text-sm font-semibold text-ink">
+                Nombre para mostrar
+              </span>
               <input
                 type="text"
                 placeholder="Cómo te verán otras personas"
@@ -133,7 +142,9 @@ export function LoginModal({ open, onClose }: { open: boolean; onClose: () => vo
           )}
 
           <label className="flex flex-col gap-1.5">
-            <span className="text-sm font-semibold text-ink">Correo electrónico</span>
+            <span className="text-sm font-semibold text-ink">
+              Correo electrónico
+            </span>
             <input
               type="email"
               required
@@ -167,9 +178,19 @@ export function LoginModal({ open, onClose }: { open: boolean; onClose: () => vo
           <button
             type="submit"
             disabled={loading}
-            className="h-[52px] rounded-xl bg-ink text-base font-semibold text-surface disabled:opacity-60"
+            aria-busy={loading}
+            className="flex h-[52px] items-center justify-center gap-2 rounded-xl bg-ink text-base font-semibold text-surface disabled:opacity-70"
           >
-            {loading ? "Cargando…" : mode === "login" ? "Iniciar sesión" : "Crear cuenta"}
+            {loading ? (
+              <>
+                <Spinner />
+                {mode === "login" ? "Iniciando sesión…" : "Creando cuenta…"}
+              </>
+            ) : mode === "login" ? (
+              "Iniciar sesión"
+            ) : (
+              "Crear cuenta"
+            )}
           </button>
         </form>
       </div>
@@ -179,7 +200,17 @@ export function LoginModal({ open, onClose }: { open: boolean; onClose: () => vo
 
 function CloseIcon() {
   return (
-    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+    <svg
+      width="20"
+      height="20"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth={2}
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+    >
       <line x1="18" y1="6" x2="6" y2="18" />
       <line x1="6" y1="6" x2="18" y2="18" />
     </svg>
