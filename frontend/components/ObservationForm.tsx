@@ -1,6 +1,6 @@
 "use client";
 
-import { useRef, useState, type SubmitEvent } from "react";
+import { useEffect, useRef, useState, type SubmitEvent } from "react";
 import dynamic from "next/dynamic";
 import { useRouter } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
@@ -109,6 +109,17 @@ export function ObservationForm({
   // Dos selectores de archivo ocultos: uno abre la cámara, otro la galería
   const cameraInputRef = useRef<HTMLInputElement>(null);
   const galleryInputRef = useRef<HTMLInputElement>(null);
+  // Copia siempre al día de las fotos, para liberarlas al salir del formulario
+  const photosRef = useRef<PhotoItem[]>([]);
+  // Al salir del formulario (publicado o no) se liberan las vistas previas que sigan abiertas
+  useEffect(() => {
+    return () => {
+      photosRef.current.forEach((p) => URL.revokeObjectURL(p.url));
+    };
+  }, []);
+  useEffect(() => {
+    photosRef.current = photos;
+  }, [photos]);
 
   const [error, setError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
