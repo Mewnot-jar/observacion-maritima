@@ -5,7 +5,9 @@ import dynamic from "next/dynamic";
 import { useRouter } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
 import { SpeciesAutocomplete } from "@/components/SpeciesAutocomplete";
+import { Spinner } from "@/components/Spinner";
 import type { Observation } from "@/lib/api";
+
 
 const LocationPicker = dynamic(
   () => import("@/components/LocationPicker").then((mod) => mod.LocationPicker),
@@ -167,9 +169,8 @@ export function ObservationForm({
       body: JSON.stringify(body),
     });
 
-    setSubmitting(false);
-
     if (!res.ok) {
+      setSubmitting(false);
       setError("No se pudo guardar la observación. Intenta de nuevo.");
       return;
     }
@@ -404,13 +405,19 @@ export function ObservationForm({
         <button
           type="submit"
           disabled={submitting}
-          className="h-[52px] w-full rounded-xl bg-ink text-base font-semibold text-surface disabled:opacity-60"
+          aria-busy={submitting}
+          className="inline-flex h-[52px] w-full items-center justify-center gap-2 rounded-xl bg-ink text-base font-semibold text-surface disabled:opacity-70"
         >
-          {submitting
-            ? "Guardando…"
-            : mode === "create"
-              ? "Publicar avistamiento"
-              : "Guardar cambios"}
+          {submitting ? (
+            <>
+              <Spinner />
+              {mode === "create" ? "Publicando…" : "Guardando…"}
+            </>
+          ) : mode === "create" ? (
+            "Publicar avistamiento"
+          ) : (
+            "Guardar cambios"
+          )}
         </button>
       </div>
     </form>
