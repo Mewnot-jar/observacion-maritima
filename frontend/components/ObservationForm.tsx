@@ -6,6 +6,7 @@ import { useRouter } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
 import { SpeciesAutocomplete } from "@/components/SpeciesAutocomplete";
 import { Spinner } from "@/components/Spinner";
+import { shrinkImage } from "@/lib/image";
 import type { Observation } from "@/lib/api";
 
 const LocationPicker = dynamic(
@@ -111,6 +112,8 @@ export function ObservationForm({
 
   const [error, setError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
+  // Mientras se achican las fotos, el botón de publicar espera para no dejarlas fuera
+  const [processingPhotos, setProcessingPhotos] = useState(false);
 
   function useMyLocation() {
     navigator.geolocation.getCurrentPosition(
@@ -121,13 +124,18 @@ export function ObservationForm({
   }
 
   // Suma las fotos elegidas a las que ya hay (la cámara entrega una por vez)
-  function addPhotos(files: FileList | null) {
+  async function addPhotos(files: FileList | null) {
     if (!files || files.length === 0) return;
-    const added = Array.from(files).map((file) => ({
-      file,
-      url: URL.createObjectURL(file),
-    }));
+    // Copia de la lista ANTES del primer await: el input se vacía justo después
+    const selected = Array.from(files);
+    setProcessingPhotos(true);
+    const added: PhotoItem[] = [];
+    for (const original of selected) {
+      const file = await shrinkImage(original);
+      added.push({ file, url: URL.createObjectURL(file) });
+    }
     setPhotos((prev) => [...prev, ...added]);
+    setProcessingPhotos(false);
   }
 
   function removePhoto(index: number) {
@@ -302,7 +310,14 @@ export function ObservationForm({
             >
               o elegir de la galería
             </button>
-            <span className="text-[13px] text-muted">JPEG, PNG o WebP</span>
+            {processingPhotos ? (
+              <span className="flex items-center gap-1.5 text-[13px] text-muted">
+                <Spinner size={14} />
+                Preparando foto…
+              </span>
+            ) : (
+              <span className="text-[13px] text-muted">JPEG, PNG o WebP</span>
+            )}
           </div>
         </div>
       )}
@@ -475,7 +490,7 @@ export function ObservationForm({
         )}
         <button
           type="submit"
-          disabled={submitting}
+          disabled={submitting || processingPhotos}
           aria-busy={submitting}
           className="inline-flex h-[52px] w-full items-center justify-center gap-2 rounded-xl bg-ink text-base font-semibold text-surface disabled:opacity-70"
         >
