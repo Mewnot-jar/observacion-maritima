@@ -56,6 +56,8 @@ type Species = {
 };
 // Cada foto guarda el archivo y su vista previa (se libera al quitarla o al publicar)
 type PhotoItem = { file: File; url: string };
+// Máximo de fotos por avistamiento
+const MAX_PHOTOS = 3;
 // datetime-local necesita "YYYY-MM-DDTHH:mm", sin segundos ni zona horaria
 function toDatetimeLocal(iso: string): string {
   const d = new Date(iso);
@@ -125,6 +127,8 @@ export function ObservationForm({
   const [submitting, setSubmitting] = useState(false);
   // Mientras se achican las fotos, el botón de publicar espera para no dejarlas fuera
   const [processingPhotos, setProcessingPhotos] = useState(false);
+  // Mensaje cuando se eligen más fotos de las que caben
+  const [photoNotice, setPhotoNotice] = useState<string | null>(null);
 
   function useMyLocation() {
     navigator.geolocation.getCurrentPosition(
@@ -139,9 +143,18 @@ export function ObservationForm({
     if (!files || files.length === 0) return;
     // Copia de la lista ANTES del primer await: el input se vacía justo después
     const selected = Array.from(files);
+    // Solo se toman las fotos que caben hasta el máximo
+    const free = MAX_PHOTOS - photos.length;
+    if (free <= 0) return;
+    const accepted = selected.slice(0, free);
+    setPhotoNotice(
+      selected.length > free
+        ? `El máximo es de ${MAX_PHOTOS} fotos por avistamiento. Las demás no se agregaron.`
+        : null,
+    );
     setProcessingPhotos(true);
     const added: PhotoItem[] = [];
-    for (const original of selected) {
+    for (const original of accepted) {
       const file = await shrinkImage(original);
       added.push({ file, url: URL.createObjectURL(file) });
     }
@@ -150,6 +163,7 @@ export function ObservationForm({
   }
 
   function removePhoto(index: number) {
+    setPhotoNotice(null);
     URL.revokeObjectURL(photos[index].url);
     setPhotos(photos.filter((_, i) => i !== index));
   }
@@ -320,21 +334,25 @@ export function ObservationForm({
                     </button>
                   </div>
                 ))}
-                <button
-                  type="button"
-                  aria-label="Tomar otra foto"
-                  onClick={() => cameraInputRef.current?.click()}
-                  className="flex h-20 w-20 flex-col items-center justify-center gap-1 rounded-[10px] border-[1.5px] border-dashed border-ink text-xs font-semibold text-ink"
-                >
-                  <CameraIcon size={22} />
-                  Otra foto
-                </button>
+                {photos.length < MAX_PHOTOS && (
+                  <button
+                    type="button"
+                    aria-label="Tomar otra foto"
+                    disabled={processingPhotos}
+                    onClick={() => cameraInputRef.current?.click()}
+                    className="flex h-20 w-20 flex-col items-center justify-center gap-1 rounded-[10px] border-[1.5px] border-dashed border-ink text-xs font-semibold text-ink"
+                  >
+                    <CameraIcon size={22} />
+                    Otra foto
+                  </button>
+                )}
               </div>
             )}
 
             <div className="flex items-center justify-between gap-2">
               <button
                 type="button"
+                disabled={processingPhotos || photos.length >= MAX_PHOTOS}
                 onClick={() => galleryInputRef.current?.click()}
                 className="min-h-[44px] px-0.5 text-sm font-semibold text-ink underline"
               >
@@ -346,9 +364,19 @@ export function ObservationForm({
                   Preparando foto…
                 </span>
               ) : (
-                <span className="text-[13px] text-muted">JPEG, PNG o WebP</span>
+                <span className="text-[13px] text-muted">
+                  Hasta {MAX_PHOTOS} fotos. JPEG, PNG o WebP
+                </span>
               )}
             </div>
+            {photoNotice && (
+              <p
+                role="status"
+                className="text-[13px] font-semibold text-alert-text"
+              >
+                {photoNotice}
+              </p>
+            )}
           </div>
         )}
         {/* Categoría */}
