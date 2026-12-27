@@ -7,6 +7,7 @@ import { getKind, statusText } from "@/lib/sighting";
 import { WarningIcon } from "@/components/Icons";
 import { ModerationPanel } from "@/components/ModerationPanel";
 import { StatusTag } from "@/components/StatusTag";
+import { PhotoGallery } from "@/components/PhotoGallery";
 
 export default async function ObservationDetailPage({
   params,
@@ -47,10 +48,9 @@ export default async function ObservationDetailPage({
       <div className="lg:flex lg:gap-8">
         {/* Foto (o ícono de la categoría si no hay foto) */}
         {observation.media.length > 0 ? (
-          <img
-            src={observation.media[0].url}
+          <PhotoGallery
+            photos={observation.media}
             alt={observation.species_common_name ?? ""}
-            className="h-[220px] w-full object-cover lg:h-[420px] lg:w-[420px] lg:flex-shrink-0 lg:rounded-2xl"
           />
         ) : (
           <div className="flex h-[220px] items-center justify-center bg-surface-alt lg:h-[420px] lg:w-[420px] lg:flex-shrink-0 lg:rounded-2xl">
