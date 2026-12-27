@@ -8,7 +8,6 @@ import { SpeciesAutocomplete } from "@/components/SpeciesAutocomplete";
 import { Spinner } from "@/components/Spinner";
 import type { Observation } from "@/lib/api";
 
-
 const LocationPicker = dynamic(
   () => import("@/components/LocationPicker").then((mod) => mod.LocationPicker),
   {
@@ -342,9 +341,7 @@ export function ObservationForm({
               className="sr-only"
             />
           </label>
-          <span className="text-xs text-muted">
-            JPEG, PNG o WebP
-          </span>
+          <span className="text-xs text-muted">JPEG, PNG o WebP</span>
           {photos.length > 0 && (
             <div className="flex gap-2 overflow-x-auto">
               {photos.map((file, i) => (
