@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useAuth } from "@/lib/auth-context";
 import { BackIcon } from "@/components/Icons";
+import { FormPageSkeleton } from "@/components/FormPageSkeleton";
 import { ObservationForm } from "@/components/ObservationForm";
 
 export default function NuevaObservacionPage() {
@@ -18,7 +19,16 @@ export default function NuevaObservacionPage() {
     }
   }, [authLoading, session, router, openLoginModal]);
 
-  if (authLoading || !session) return null;
+  if (!authLoading && !session) return null; // ya se redirigió al inicio
+  if (authLoading) {
+    return (
+      <FormPageSkeleton
+        title="Nueva observación"
+        backHref="/"
+        backLabel="Volver al inicio"
+      />
+    );
+  }
 
   return (
     <div className="mx-auto flex min-h-screen max-w-md flex-col bg-surface lg:max-w-xl">
@@ -31,7 +41,9 @@ export default function NuevaObservacionPage() {
         >
           <BackIcon />
         </Link>
-        <h1 className="flex-1 text-center text-[15px] font-semibold text-ink">Nueva observación</h1>
+        <h1 className="flex-1 text-center text-[15px] font-semibold text-ink">
+          Nueva observación
+        </h1>
         <span className="w-11 flex-shrink-0" aria-hidden="true" />
       </header>
 
