@@ -1,5 +1,6 @@
 import { Skeleton } from "@/components/Skeleton";
 import { SlowServerNotice } from "@/components/SlowServerNotice";
+import { AppBrand } from "@/components/AppBrand";
 
 // Una fila falsa con la misma forma que SightingRow (símbolo + 3 líneas)
 function RowSkeleton() {
@@ -25,12 +26,7 @@ export default function Loading() {
     <div className="lg:flex lg:h-screen lg:min-w-0 lg:flex-1">
       <div className="mx-auto flex h-dvh max-w-md flex-col bg-surface lg:mx-0 lg:h-screen lg:w-[340px] xl:w-[400px] lg:max-w-none lg:flex-shrink-0 lg:border-r lg:border-hairline">
         <header className="flex min-h-[72px] flex-shrink-0 items-center border-b border-hairline px-5 py-3">
-          <div className="flex flex-col">
-            <h1 className="font-display text-[26px] font-bold leading-[30px] tracking-tight text-ink">
-              Avistamientos
-            </h1>
-            <span className="text-[13px] text-muted">Iquique, Tarapacá</span>
-          </div>
+          <AppBrand />
         </header>
 
         {/* Móvil: hueco del mapa; la hoja lo cubre 20 px como en la página real */}
@@ -38,7 +34,7 @@ export default function Loading() {
 
         <section className="relative z-10 -mt-5 flex min-h-0 flex-1 flex-col rounded-t-[20px] border-t border-ink bg-surface lg:mt-0 lg:rounded-none lg:border-t-0">
           <h2 className="border-b border-hairline px-5">
-            <span className="-mb-px flex min-h-[44px] w-fit items-center border-b-[3px] border-alert text-[15px] font-semibold text-ink">
+            <span className="-mb-px flex min-h-[44px] w-fit items-center border-b-[3px] border-accent text-[15px] font-semibold text-ink">
               Recientes
             </span>
           </h2>

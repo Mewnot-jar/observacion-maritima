@@ -1,4 +1,4 @@
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import { AuthProvider } from "@/lib/auth-context";
 import { Bricolage_Grotesque, Figtree, Literata } from "next/font/google";
 import { Sidebar } from "@/components/Sidebar";
@@ -29,8 +29,24 @@ const literata = Literata({
 });
 
 export const metadata: Metadata = {
-  title: "Avistamientos",
-  description: "Observaciones marinas y costeras",
+  // Base para armar las direcciones absolutas (imagen al compartir el enlace, etapa 10)
+  metadataBase: new URL("https://observacion-maritima.vercel.app"),
+  title: "Ike-Mar",
+  description: "Avistamientos de fauna marina y costera en Iquique",
+  applicationName: "Ike-Mar",
+  // Al compartir el enlace en un chat o red social
+  openGraph: {
+    title: "Ike-Mar",
+    description: "Mira qué se ha visto en la costa y reporta lo que tú veas.",
+    siteName: "Ike-Mar",
+    locale: "es_CL",
+    type: "website",
+  },
+};
+
+// Color de la barra del navegador en el celular (el azul oscuro de la marca)
+export const viewport: Viewport = {
+  themeColor: "#19344F",
 };
 
 export default function RootLayout({

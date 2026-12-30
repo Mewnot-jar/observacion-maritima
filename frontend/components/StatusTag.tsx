@@ -2,7 +2,7 @@ import { CheckIcon, QuestionIcon, WarningIcon } from "@/components/Icons";
 
 // Tipos de etiqueta:
 //  verified -> borde de tinta + check          ("Verificado")
-//  alert    -> relleno naranja + triángulo     ("Varado", "Herido", "Muerto")
+//  alert    -> relleno amarillo + triángulo    ("Varado", "Herido", "Muerto")
 //  doubt    -> borde punteado + "?"            ("Identificación dudosa")
 //  neutral  -> borde suave, sin ícono          ("Ave", "Usuario", "Oculta por un moderador")
 export type TagTone = "verified" | "alert" | "doubt" | "neutral";
@@ -10,7 +10,7 @@ export type TagTone = "verified" | "alert" | "doubt" | "neutral";
 // Clases de Tailwind de cada tipo (el color nunca va solo: siempre hay texto)
 const TONE_STYLES: Record<TagTone, string> = {
   verified: "border-ink text-ink",
-  alert: "border-alert bg-alert text-white",
+  alert: "border-alert bg-sun text-ink",
   doubt: "border-dashed border-ink text-ink",
   neutral: "border-hairline text-muted",
 };

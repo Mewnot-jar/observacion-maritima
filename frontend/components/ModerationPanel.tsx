@@ -80,7 +80,7 @@ export function ModerationPanel({
         <button
           disabled={loading}
           onClick={() => updateModeration({ is_hidden: !isHidden })}
-          className="flex-1 rounded-lg border border-alert/30 bg-white px-3 py-2 text-xs font-semibold text-alert disabled:opacity-50"
+          className="flex-1 rounded-lg border border-alert/30 bg-white px-3 py-2 text-xs font-semibold text-alert-text disabled:opacity-50"
         >
           {isHidden ? "Mostrar de nuevo" : "Ocultar publicación"}
         </button>

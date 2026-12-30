@@ -6,16 +6,18 @@
   --font-sans: var(--font-figtree), system-ui, sans-serif;      /* texto general */
   --font-latin: var(--font-literata), Georgia, serif;           /* nombres científicos (cursiva) */
 
-  /* ---------- Colores A1 · Boya ---------- */
-  --color-ink: #0b2e3a;         /* texto, bordes fuertes, botón principal */
-  --color-surface: #f4f7f6;     /* fondo de pantallas y tarjetas */
-  --color-surface-alt: #e7eeec; /* fila seleccionada, fondos suaves */
-  --color-muted: #4a6068;       /* texto secundario */
-  --color-faint: #5a6f76;       /* texto terciario (4.9:1 sobre surface) */
-  --color-hairline: #d3dedd;    /* líneas divisorias */
-  --color-alert: #c2410c;       /* pestaña activa, varados, Eliminar */
-  --color-alert-tint: #fceadb; /* fondo de alertas */
-  --color-alert-text: #9a3412;  /* texto sobre alert-tint */
+  /* ---------- Colores Ike-Mar (paleta del emblema) ---------- */
+  --color-ink: #19344f;         /* texto, bordes fuertes, botón principal (11.8:1 sobre surface) */
+  --color-surface: #f4f7f6;     /* fondo de pantallas y tarjetas (sin cambio) */
+  --color-surface-alt: #e3ecea; /* fila seleccionada, fondos suaves */
+  --color-muted: #455a6b;       /* texto secundario (6.6:1) */
+  --color-faint: #546878;       /* texto terciario (5.4:1) */
+  --color-hairline: #d3dbd8;    /* líneas divisorias */
+  --color-accent: #467f81;      /* pestaña activa, punto de lo verificado, foco del teclado */
+  --color-sun: #e7a12c;         /* relleno de alertas y signo + del botón (solo con contenido azul oscuro encima) */
+  --color-alert: #b06d0f;       /* bordes y anillos de alerta (no usar como color de texto) */
+  --color-alert-tint: #f8e8c9;  /* fondo de alertas */
+  --color-alert-text: #7a4708;  /* texto sobre alert-tint (6.4:1) */
 }
 
 body {
@@ -26,7 +28,7 @@ body {
 
 /* Foco visible para quien navega con teclado */
 :focus-visible {
-  outline: 3px solid var(--color-alert);
+  outline: 3px solid var(--color-accent);
   outline-offset: 2px;
 }
 /* ---------- Leaflet: controles con el estilo A1 ---------- */

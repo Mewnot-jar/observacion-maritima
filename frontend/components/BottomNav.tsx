@@ -62,7 +62,7 @@ export function BottomNav() {
           <button
             onClick={handleNewObservation}
             aria-label="Reportar avistamiento"
-            className="flex h-[52px] w-[52px] items-center justify-center rounded-[14px] bg-ink text-surface"
+            className="flex h-[52px] w-[52px] items-center justify-center rounded-[14px] bg-ink text-sun"
           >
             <PlusIcon />
           </button>
