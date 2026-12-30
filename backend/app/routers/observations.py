@@ -13,6 +13,7 @@ from app.auth import get_current_user, CurrentUser, require_moderator
 from app.storage import upload_photo, get_public_url, delete_photos
 
 router = APIRouter(prefix="/api/observations", tags=["observations"])
+MAX_PHOTOS_PER_OBSERVATION = 3
 
 @router.get("", response_model=list[ObservationOut])
 def list_observations(db: Session = Depends(get_db)):
@@ -209,6 +210,13 @@ async def upload_observation_media(
     if str(observation.user_id) != current_user.id:
         raise HTTPException(status_code=403, detail="No puedes agregar fotos a una observación que no es tuya")
 
+    # Máximo de fotos por avistamiento
+    photo_count = db.query(Media).filter(Media.observation_id == observation_id).count()
+    if photo_count >= MAX_PHOTOS_PER_OBSERVATION:
+        raise HTTPException(
+            status_code=400,
+            detail=f"Un avistamiento admite hasta {MAX_PHOTOS_PER_OBSERVATION} fotos",
+        )
     allowed_types = {"image/jpeg", "image/png", "image/webp"}
     if file.content_type not in allowed_types:
         raise HTTPException(status_code=400, detail="Formato no soportado. Usa JPEG, PNG o WebP")
