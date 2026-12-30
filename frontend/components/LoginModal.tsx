@@ -25,7 +25,7 @@ export function LoginModal({
 }) {
   const supabase = createClient();
 
-  const [mode, setMode] = useState<"login" | "signup">("login");
+  const [mode, setMode] = useState<"login" | "signup" | "recover">("login");
   const [displayName, setDisplayName] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -46,7 +46,7 @@ export function LoginModal({
   if (!open) return null;
 
   // Cambia de pestaña y borra el error anterior
-  function switchMode(next: "login" | "signup") {
+  function switchMode(next: "login" | "signup" | "recover") {
     setMode(next);
     setError(null);
   }
@@ -55,7 +55,20 @@ export function LoginModal({
     e.preventDefault();
     setError(null);
     setLoading(true);
-
+    // Recuperar contraseña: se envía el enlace al correo y se muestra el aviso
+    if (mode === "recover") {
+      const { error: resetError } = await supabase.auth.resetPasswordForEmail(
+        email,
+        { redirectTo: `${window.location.origin}/restablecer` },
+      );
+      setLoading(false);
+      if (resetError) {
+        setError(authErrorMessage(resetError));
+        return;
+      }
+      setSentTo(email);
+      return;
+    }
     const { data, error } =
       mode === "login"
         ? await supabase.auth.signInWithPassword({ email, password })
@@ -107,17 +120,31 @@ export function LoginModal({
               ? "Revisa tu correo"
               : mode === "login"
                 ? "Inicia sesión"
-                : "Crea tu cuenta"}
+                : mode === "signup"
+                  ? "Crea tu cuenta"
+                  : "Recupera tu contraseña"}
           </h1>
           <p className="text-sm leading-5 text-muted">
-            Para reportar un avistamiento necesitas una cuenta.
+            {mode === "recover" && !sentTo
+              ? "Te enviaremos un enlace para elegir una contraseña nueva."
+              : "Para reportar un avistamiento necesitas una cuenta."}
           </p>
         </div>
         {sentTo ? (
           <div className="flex flex-col gap-4">
             <p role="status" className="text-[15px] leading-6 text-ink">
-              Te enviamos un correo a <strong>{sentTo}</strong> para confirmar
-              tu cuenta. Abre el enlace que trae y luego inicia sesión.
+              {mode === "recover" ? (
+                <>
+                  Si <strong>{sentTo}</strong> tiene una cuenta, te enviamos un
+                  correo con el enlace para elegir una contraseña nueva.
+                </>
+              ) : (
+                <>
+                  Te enviamos un correo a <strong>{sentTo}</strong> para
+                  confirmar tu cuenta. Abre el enlace que trae y luego inicia
+                  sesión.
+                </>
+              )}
             </p>
             <p className="text-sm leading-5 text-muted">
               Si no lo ves, revisa la carpeta de spam.
@@ -137,7 +164,12 @@ export function LoginModal({
         ) : (
           <>
             {/* Pestañas */}
-            <div role="tablist" className="flex gap-6 border-b border-hairline">
+            <div
+              role="tablist"
+              className={`flex gap-6 border-b border-hairline ${
+                mode === "recover" ? "hidden" : ""
+              }`}
+            >
               <button
                 type="button"
                 role="tab"
@@ -188,20 +220,22 @@ export function LoginModal({
                 />
               </label>
 
-              <label className="flex flex-col gap-1.5">
-                <span className="text-sm font-semibold text-ink">
-                  Contraseña
-                </span>
-                <input
-                  type="password"
-                  required
-                  minLength={6}
-                  placeholder="Mínimo 6 caracteres"
-                  value={password}
-                  onChange={(e) => setPassword(e.target.value)}
-                  className={INPUT_CLASS}
-                />
-              </label>
+              {mode !== "recover" && (
+                <label className="flex flex-col gap-1.5">
+                  <span className="text-sm font-semibold text-ink">
+                    Contraseña
+                  </span>
+                  <input
+                    type="password"
+                    required
+                    minLength={6}
+                    placeholder="Mínimo 6 caracteres"
+                    value={password}
+                    onChange={(e) => setPassword(e.target.value)}
+                    className={INPUT_CLASS}
+                  />
+                </label>
+              )}
 
               {/* Mensaje de error de Supabase, en el texto de alerta (buen contraste) */}
               {error && (
@@ -212,7 +246,15 @@ export function LoginModal({
                   {error}
                 </p>
               )}
-
+              {mode === "login" && (
+                <button
+                  type="button"
+                  onClick={() => switchMode("recover")}
+                  className="min-h-[44px] self-start text-sm font-semibold text-ink underline underline-offset-4"
+                >
+                  ¿Olvidaste tu contraseña?
+                </button>
+              )}
               <button
                 type="submit"
                 disabled={loading}
@@ -222,14 +264,29 @@ export function LoginModal({
                 {loading ? (
                   <>
                     <Spinner />
-                    {mode === "login" ? "Iniciando sesión…" : "Creando cuenta…"}
+                    {mode === "login"
+                      ? "Iniciando sesión…"
+                      : mode === "signup"
+                        ? "Creando cuenta…"
+                        : "Enviando enlace…"}
                   </>
                 ) : mode === "login" ? (
                   "Iniciar sesión"
-                ) : (
+                ) : mode === "signup" ? (
                   "Crear cuenta"
+                ) : (
+                  "Enviar enlace"
                 )}
               </button>
+              {mode === "recover" && (
+                <button
+                  type="button"
+                  onClick={() => switchMode("login")}
+                  className="min-h-[44px] text-sm font-semibold text-ink underline underline-offset-4"
+                >
+                  Volver a iniciar sesión
+                </button>
+              )}
             </form>
           </>
         )}
