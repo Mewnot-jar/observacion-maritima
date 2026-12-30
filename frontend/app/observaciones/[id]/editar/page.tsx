@@ -15,6 +15,7 @@ export default function EditarObservacionPage() {
   const { session, loading: authLoading, openLoginModal } = useAuth();
   const [observation, setObservation] = useState<Observation | null>(null);
   const [notFound, setNotFound] = useState(false);
+  const [loadError, setLoadError] = useState(false); // falló la carga (servidor o red)
 
   useEffect(() => {
     if (!authLoading && !session) {
@@ -29,15 +30,41 @@ export default function EditarObservacionPage() {
     fetch(`${process.env.NEXT_PUBLIC_API_URL}/api/observations/mine`, {
       headers: { Authorization: `Bearer ${session.access_token}` },
     })
-      .then((res) => res.json())
+      .then((res) => {
+        if (!res.ok) throw new Error("No se pudo cargar");
+        return res.json();
+      })
       .then((all: Observation[]) => {
         const found = all.find((o) => o.id === params.id);
         if (found) setObservation(found);
         else setNotFound(true);
-      });
+      })
+      .catch(() => setLoadError(true));
   }, [session, params.id]);
 
   if (!authLoading && !session) return null; // ya se redirigió al inicio
+  if (loadError)
+    return (
+      <div className="mx-auto flex max-w-md flex-col gap-3 p-5">
+        <p role="alert" className="text-[15px] text-ink">
+          No se pudo cargar la observación. Revisa tu internet e intenta de
+          nuevo.
+        </p>
+        <button
+          type="button"
+          onClick={() => window.location.reload()}
+          className="flex min-h-[44px] items-center self-start text-[15px] font-semibold text-ink underline"
+        >
+          Reintentar
+        </button>
+        <Link
+          href="/perfil"
+          className="flex min-h-[44px] items-center text-[15px] font-semibold text-ink underline"
+        >
+          Volver a mi perfil
+        </Link>
+      </div>
+    );
   if (notFound)
     return (
       <div className="mx-auto flex max-w-md flex-col gap-3 p-5">
