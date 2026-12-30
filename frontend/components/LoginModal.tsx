@@ -1,4 +1,5 @@
 "use client";
+import Image from "next/image";
 import { useEffect, useState, type SubmitEvent } from "react";
 import { createClient } from "@/lib/supabase/client";
 import { Spinner } from "@/components/Spinner";
@@ -97,7 +98,7 @@ export function LoginModal({
         role="dialog"
         aria-modal="true"
         aria-labelledby="login-title"
-        className="flex w-full max-w-sm flex-col gap-4 rounded-2xl border border-ink bg-surface px-5 pb-6 pt-2"
+        className="flex max-h-full w-full max-w-sm flex-col gap-4 overflow-y-auto rounded-2xl border border-ink bg-surface px-5 pb-6 pt-2"
         onClick={(e) => e.stopPropagation()}
       >
         {/* Botón de cierre arriba a la derecha (44 px de zona táctil) */}
@@ -111,7 +112,16 @@ export function LoginModal({
           </button>
         </div>
 
-        <div className="-mt-5 flex flex-col gap-1">
+        <div className="-mt-5 flex flex-col items-center gap-1 text-center">
+          {/* Logo con el nombre; alt "Ike-Mar" porque el nombre solo aparece dibujado */}
+          <Image
+            src="/logo-ikemar.png"
+            alt="Ike-Mar"
+            width={96}
+            height={116}
+            quality={100}
+            className="mb-3"
+          />
           <h1
             id="login-title"
             className="font-display text-2xl font-bold leading-7 tracking-tight text-ink"
