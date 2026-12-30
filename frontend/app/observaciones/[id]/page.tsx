@@ -11,10 +11,17 @@ import { PhotoGallery } from "@/components/PhotoGallery";
 
 export default async function ObservationDetailPage({
   params,
+  searchParams,
 }: {
   params: Promise<{ id: string }>;
+  searchParams: Promise<{ fotos_fallidas?: string }>;
 }) {
   const { id } = await params;
+  const { fotos_fallidas } = await searchParams;
+  // Fotos que no se pudieron subir al publicar (el formulario lo indica en la URL)
+  const failedPhotos = Number(fotos_fallidas);
+  const showPhotoNotice =
+    Number.isInteger(failedPhotos) && failedPhotos > 0 && failedPhotos <= 3;
   const observation = await getObservation(id);
 
   if (!observation) notFound(); // Next.js muestra su página 404 por defecto
@@ -44,7 +51,18 @@ export default async function ObservationDetailPage({
         </span>
         <span className="w-11 flex-shrink-0" aria-hidden="true" />
       </header>
-
+      {showPhotoNotice && (
+        <p
+          role="status"
+          className="mx-5 mt-4 rounded-xl border border-hairline bg-surface-alt p-3.5 text-sm leading-5 text-ink lg:mx-0"
+        >
+          Tu avistamiento se publicó, pero{" "}
+          {failedPhotos === 1
+            ? "1 foto no se pudo subir"
+            : `${failedPhotos} fotos no se pudieron subir`}
+          . Se aceptan imágenes JPEG, PNG o WebP de hasta 8 MB.
+        </p>
+      )}
       <div className="lg:flex lg:gap-8">
         {/* Foto (o ícono de la categoría si no hay foto) */}
         {observation.media.length > 0 ? (
