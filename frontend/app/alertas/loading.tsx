@@ -1,5 +1,6 @@
 import { SafetyNotice } from "@/components/SafetyNotice";
 import { Skeleton } from "@/components/Skeleton";
+import { SlowServerNotice } from "@/components/SlowServerNotice";
 
 // Tarjeta falsa con la misma forma que AlertCard (símbolo, 3 líneas y "Ver en el mapa")
 function AlertCardSkeleton() {
@@ -38,6 +39,7 @@ export default function Loading() {
 
       <main role="status" className="flex flex-col gap-3 px-5 py-4">
         <span className="sr-only">Cargando alertas…</span>
+        <SlowServerNotice className="" />
         <SafetyNotice>
           Si ves un animal varado, no te acerques ni lo toques. Avisa a Sernapesca o a las
           autoridades locales.

@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { BackIcon } from "@/components/Icons";
 import { Skeleton } from "@/components/Skeleton";
+import { SlowServerNotice } from "@/components/SlowServerNotice";
 
 // Un dato falso: título pequeño y valor debajo (como Fact en la página real)
 function FactSkeleton() {
@@ -30,7 +31,7 @@ export default function Loading() {
         </span>
         <span className="w-11 flex-shrink-0" aria-hidden="true" />
       </header>
-
+      <SlowServerNotice className="mx-5 mt-4 lg:mx-0" />
       <div role="status" className="lg:flex lg:gap-8">
         <span className="sr-only">Cargando avistamiento…</span>
 
