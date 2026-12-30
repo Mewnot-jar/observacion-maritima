@@ -69,7 +69,9 @@ export function Sidebar() {
         onClick={handleNewObservation}
         className="flex h-12 items-center justify-center gap-2 rounded-xl bg-ink text-[15px] font-semibold text-surface"
       >
-        <PlusIcon />
+        <span className="text-sun">
+          <PlusIcon />
+        </span>
         Reportar avistamiento
       </button>
 
