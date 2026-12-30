@@ -19,9 +19,9 @@ export function SightingSymbol({
       {kind === "ok" && (
         <>
           {/* anillo fino */}
-          <circle cx="20" cy="20" r="17" strokeWidth="1.5" className="fill-none stroke-ink" />
-          {/* punto central sólido */}
-          <circle cx="20" cy="20" r="9" className="fill-ink" />
+          <circle cx="20" cy="20" r="11" className="fill-sun" />
+          {/* punto central sólido en verde azulado */}
+          <circle cx="20" cy="20" r="9" className="fill-accent" />
         </>
       )}
 
@@ -33,11 +33,11 @@ export function SightingSymbol({
             strokeWidth="1.5" strokeDasharray="3 3"
             className="fill-none stroke-alert"
           />
-          {/* disco de alerta */}
-          <circle cx="20" cy="20" r="11" className="fill-alert" />
-          {/* signo "!" dibujado con formas: barra + punto */}
-          <rect x="19.2" y="13.5" width="1.6" height="9" rx="0.8" className="fill-white" />
-          <circle cx="20" cy="26.5" r="1.5" className="fill-white" />
+          {/* disco de alerta en amarillo sol */}
+          <circle cx="20" cy="20" r="11" className="fill-sun" />
+          {/* signo "!" en azul oscuro (sobre el amarillo, el blanco no se leería) */}
+          <rect x="19.2" y="13.5" width="1.6" height="9" rx="0.8" className="fill-ink" />
+          <circle cx="20" cy="26.5" r="1.5" className="fill-ink" />
         </>
       )}
 
@@ -50,7 +50,7 @@ export function SightingSymbol({
             className="fill-none stroke-ink"
           />
           {/* disco blanco con borde */}
-          <circle cx="20" cy="20" r="11" strokeWidth="1.8" className="fill-white stroke-ink" />
+          <circle cx="20" cy="26.5" r="1.5" className="fill-ink" />
           {/* signo "?" */}
           <text
             x="20" y="25"
