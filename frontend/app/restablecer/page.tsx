@@ -37,7 +37,7 @@ export default function RestablecerPage() {
     const tokenHash = params.get("token_hash");
 
     // Enlace del correo: trae el token y funciona aunque se abra en otro aparato
-    if (tokenHash && params.get("type") === "recovery") {
+    if (tokenHash) {
       window.history.replaceState(null, "", "/restablecer"); // saca el token de la barra
       supabase.auth
         .verifyOtp({ token_hash: tokenHash, type: "recovery" })
