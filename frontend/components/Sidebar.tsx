@@ -7,6 +7,7 @@ import { NAV_ITEMS, isActivePath } from "@/components/nav-items";
 import { useAuth } from "@/lib/auth-context";
 import { createClient } from "@/lib/supabase/client";
 import { useDisplayName } from "@/lib/use-display-name";
+import Image from "next/image";
 
 export function Sidebar() {
   const pathname = usePathname();
@@ -35,12 +36,21 @@ export function Sidebar() {
 
   return (
     <aside className="hidden w-60 flex-shrink-0 flex-col gap-6 border-r border-hairline bg-surface px-4 py-6 lg:sticky lg:top-0 lg:flex lg:h-screen lg:self-start">
-      {/* Nombre de la app y ciudad */}
-      <Link href="/" className="flex flex-col gap-0.5 px-1">
-        <span className="font-display text-[22px] font-bold leading-[26px] tracking-tight text-ink">
-          Observaciones Marítimas
+      {/* Emblema, nombre de la app y ciudad */}
+      <Link href="/" className="flex items-center gap-3 px-1">
+        <Image
+          src="/emblema-ikemar.png"
+          alt=""
+          width={40}
+          height={40}
+          className="flex-shrink-0"
+        />
+        <span className="flex flex-col gap-0.5">
+          <span className="font-display text-[22px] font-bold leading-[26px] tracking-tight text-ink">
+            Ike-Mar
+          </span>
+          <span className="text-[13px] text-muted">Iquique, Tarapacá</span>
         </span>
-        <span className="text-[13px] text-muted">Iquique, Tarapacá</span>
       </Link>
 
       {/* Secciones: la activa va con fondo oscuro */}

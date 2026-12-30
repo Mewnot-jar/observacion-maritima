@@ -3,6 +3,8 @@ import { MapLoader } from "@/components/MapLoader";
 import { FeedSheet } from "@/components/FeedSheet";
 import { FeedList } from "@/components/FeedList";
 import { FeedSelectionProvider } from "@/components/FeedSelection";
+import { AppBrand } from "@/components/AppBrand";
+
 
 export default async function FeedPage() {
   const observations = await getObservations();
@@ -13,12 +15,7 @@ export default async function FeedPage() {
         {/* Móvil: pantalla de alto fijo (encabezado + mapa quietos, lista que se desplaza) */}
         <div className="mx-auto flex h-dvh max-w-md flex-col bg-surface lg:mx-0 lg:h-screen lg:w-[340px] xl:w-[400px] lg:max-w-none lg:flex-shrink-0 lg:border-r lg:border-hairline">
           <header className="flex min-h-[72px] flex-shrink-0 items-center border-b border-hairline px-5 py-3">
-            <div className="flex flex-col">
-              <h1 className="font-display text-[26px] font-bold leading-[30px] tracking-tight text-ink">
-                Avistamientos
-              </h1>
-              <span className="text-[13px] text-muted">Iquique, Tarapacá</span>
-            </div>
+            <AppBrand />
           </header>
 
           {/* Hoja inferior: sube 20 px sobre el mapa, con borde y esquinas redondeadas arriba */}
