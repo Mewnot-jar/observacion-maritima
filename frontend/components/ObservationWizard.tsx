@@ -1,11 +1,12 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { CloseIcon } from "@/components/Icons";
 import { StepBar } from "@/components/wizard/StepBar";
 import { StepPhoto } from "@/components/wizard/StepPhoto";
 import { StepCategory } from "@/components/wizard/StepCategory";
+import { StepWhereWhen } from "@/components/wizard/StepWhereWhen";
 import { PhotoHero, PhotoPanel } from "@/components/wizard/PhotoHeader";
 import { CATEGORY_LABELS } from "@/lib/labels";
 import { newDraft, type Draft, type PhotoItem } from "@/lib/observation-draft";
@@ -24,6 +25,10 @@ export function ObservationWizard() {
   function setPhotos(updater: (prev: PhotoItem[]) => PhotoItem[]) {
     setDraft((d) => ({ ...d, photos: updater(d.photos) }));
   }
+    // Cada paso cambia solo lo suyo. La función es estable para poder usarla dentro de efectos.
+  const updateDraft = useCallback((patch: Partial<Draft>) => {
+    setDraft((d) => ({ ...d, ...patch }));
+  }, []);
 
   // Copia siempre al día de las fotos, para liberar sus vistas previas al salir
   const photosRef = useRef<PhotoItem[]>([]);
@@ -127,9 +132,8 @@ export function ObservationWizard() {
                   onChange={(category) => setDraft((d) => ({ ...d, category }))}
                 />
               )}
-              {/* TEMPORAL: aquí irá el paso 3 (etapa 5) */}
               {step === 3 && (
-                <p className="text-sm text-muted">Contenido del paso 3.</p>
+                <StepWhereWhen draft={draft} update={updateDraft} />
               )}
             </div>
           </div>

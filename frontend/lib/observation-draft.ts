@@ -4,6 +4,14 @@
 // Máximo de fotos por avistamiento (el backend usa el mismo límite)
 export const MAX_PHOTOS = 3;
 
+export type LatLng = { lat: number; lng: number };
+
+// Punto por defecto (Iquique) cuando no se puede usar la ubicación del dispositivo
+export const DEFAULT_POSITION: LatLng = { lat: -20.22, lng: -70.152 };
+
+// De dónde salió la ubicación: del GPS, del mapa (la movió la persona) o la de por defecto
+export type LocationSource = "gps" | "manual" | "default";
+
 // Cada foto guarda el archivo y su vista previa (se libera al quitarla o al salir)
 export type PhotoItem = { file: File; url: string };
 
@@ -13,6 +21,11 @@ export type Draft = {
   idempotencyKey: string;
   photos: PhotoItem[];
   category: string | null; // ave, mamifero_marino, pez… (obligatoria para publicar)
+  position: LatLng | null; // null mientras se busca la ubicación
+  locationSource: LocationSource | null; // null = todavía no se ha pedido la ubicación
+  locationName: string; // nombre del lugar, opcional
+  observedAt: string | null; // null = "ahora" al publicar; si no, "YYYY-MM-DDTHH:mm"
+  isAlert: boolean;
 };
 
 // UUID v4. crypto.randomUUID solo existe en páginas seguras (HTTPS o localhost);
@@ -27,5 +40,20 @@ export function newIdempotencyKey(): string {
 }
 
 export function newDraft(): Draft {
-  return { idempotencyKey: newIdempotencyKey(), photos: [], category: null };
+  return {
+    idempotencyKey: newIdempotencyKey(),
+    photos: [],
+    category: null,
+    position: null,
+    locationSource: null,
+    locationName: "",
+    observedAt: null,
+    isAlert: false,
+  };
+}
+
+// datetime-local necesita "YYYY-MM-DDTHH:mm", sin segundos ni zona horaria
+export function toDatetimeLocal(d: Date): string {
+  const pad = (n: number) => String(n).padStart(2, "0");
+  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
 }
