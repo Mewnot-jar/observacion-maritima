@@ -239,11 +239,12 @@ export function ObservationForm({
     const saved = await res.json();
 
     if (mode === "create") {
+      let failedPhotos = 0; // fotos que no se pudieron subir
       for (const photo of photos) {
         const formData = new FormData();
         formData.append("file", photo.file);
         try {
-          await fetch(
+          const photoRes = await fetch(
             `${process.env.NEXT_PUBLIC_API_URL}/api/observations/${saved.id}/media`,
             {
               method: "POST",
@@ -251,12 +252,18 @@ export function ObservationForm({
               body: formData,
             },
           );
+          if (!photoRes.ok) failedPhotos++; // el servidor la rechazó
         } catch {
-          // Pendiente xd
+          failedPhotos++; // falló la conexión
         }
       }
       photos.forEach((p) => URL.revokeObjectURL(p.url)); // libera las vistas previas
-      router.push("/");
+      // Si alguna foto falló, se lleva al detalle para avisar; si no, al feed
+      router.push(
+        failedPhotos > 0
+          ? `/observaciones/${saved.id}?fotos_fallidas=${failedPhotos}`
+          : "/",
+      );
     } else {
       router.push(`/observaciones/${saved.id}`);
     }
