@@ -1,4 +1,5 @@
 import { Skeleton } from "@/components/Skeleton";
+import { SlowServerNotice } from "@/components/SlowServerNotice";
 
 // Una fila falsa con la misma forma que SightingRow (símbolo + 3 líneas)
 function RowSkeleton() {
@@ -47,6 +48,7 @@ export default function Loading() {
             className="flex min-h-0 flex-1 flex-col overflow-hidden"
           >
             <span className="sr-only">Cargando avistamientos…</span>
+            <SlowServerNotice />
             {Array.from({ length: 7 }).map((_, i) => (
               <RowSkeleton key={i} />
             ))}
