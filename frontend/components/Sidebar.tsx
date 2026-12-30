@@ -43,6 +43,7 @@ export function Sidebar() {
           alt=""
           width={40}
           height={40}
+          quality={100}
           className="flex-shrink-0"
         />
         <span className="flex flex-col gap-0.5">

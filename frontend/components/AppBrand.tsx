@@ -1,6 +1,8 @@
 import Image from "next/image";
 
-// Emblema + nombre de la app + ciudad. Lo usan el feed y su pantalla de carga.
+// Encabezado del feed y de su pantalla de carga.
+// Móvil: emblema + "Ike-Mar" (no hay menú lateral).
+// Escritorio: el menú lateral ya muestra el logo, así que acá va solo "Avistamientos".
 export function AppBrand() {
   return (
     <div className="flex items-center gap-3">
@@ -10,14 +12,19 @@ export function AppBrand() {
         alt=""
         width={48}
         height={48}
+        quality={100}
         priority
-        className="flex-shrink-0"
+        className="flex-shrink-0 lg:hidden"
       />
       <div className="flex flex-col">
         <h1 className="font-display text-[26px] font-bold leading-[30px] tracking-tight text-ink">
-          Ike-Mar
+          <span className="lg:hidden">Ike-Mar</span>
+          <span className="hidden lg:inline">Avistamientos</span>
         </h1>
-        <span className="text-[13px] text-muted">Avistamientos · Iquique, Tarapacá</span>
+        <span className="text-[13px] text-muted">
+          <span className="lg:hidden">Avistamientos · </span>
+          Iquique, Tarapacá
+        </span>
       </div>
     </div>
   );
