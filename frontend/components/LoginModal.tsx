@@ -11,7 +11,7 @@ const INPUT_CLASS =
 function tabClass(active: boolean) {
   return `-mb-px min-h-[44px] border-b-[3px] text-[15px] ${
     active
-      ? "border-alert font-semibold text-ink"
+      ? "border-accent font-semibold text-ink"
       : "border-transparent font-medium text-muted"
   }`;
 }

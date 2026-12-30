@@ -38,7 +38,7 @@ export default function Loading() {
 
         <section className="relative z-10 -mt-5 flex min-h-0 flex-1 flex-col rounded-t-[20px] border-t border-ink bg-surface lg:mt-0 lg:rounded-none lg:border-t-0">
           <h2 className="border-b border-hairline px-5">
-            <span className="-mb-px flex min-h-[44px] w-fit items-center border-b-[3px] border-alert text-[15px] font-semibold text-ink">
+            <span className="-mb-px flex min-h-[44px] w-fit items-center border-b-[3px] border-accent text-[15px] font-semibold text-ink">
               Recientes
             </span>
           </h2>

@@ -25,7 +25,7 @@ export default async function FeedPage() {
           <FeedSheet map={<MapLoader observations={observations} preview />}>
             {/* Título de la lista; luego se convierte en pestañas junto a "Cerca de mí" */}
             <h2 className="border-b border-hairline px-5">
-              <span className="-mb-px flex min-h-[44px] w-fit items-center border-b-[3px] border-alert text-[15px] font-semibold text-ink">
+              <span className="-mb-px flex min-h-[44px] w-fit items-center border-b-[3px] border-accent text-[15px] font-semibold text-ink">
                 Recientes
               </span>
             </h2>
