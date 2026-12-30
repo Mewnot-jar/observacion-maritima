@@ -31,7 +31,8 @@ export function LoginModal({
   const [password, setPassword] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
-
+  // Correo al que se envió la confirmación (null = aún no se envió)
+  const [sentTo, setSentTo] = useState<string | null>(null);
   // Escape cierra el modal
   useEffect(() => {
     if (!open) return;
@@ -55,7 +56,7 @@ export function LoginModal({
     setError(null);
     setLoading(true);
 
-    const { error } =
+    const { data, error } =
       mode === "login"
         ? await supabase.auth.signInWithPassword({ email, password })
         : await supabase.auth.signUp({
@@ -65,7 +66,12 @@ export function LoginModal({
           });
 
     setLoading(false);
-    if (error) setError(authErrorMessage(error));
+    if (error) {
+      setError(authErrorMessage(error));
+      return;
+    }
+    // Con "Confirm email" activo, signUp responde sin sesión: falta confirmar el correo
+    if (mode === "signup" && !data.session) setSentTo(email);
   }
 
   return (
@@ -97,103 +103,136 @@ export function LoginModal({
             id="login-title"
             className="font-display text-2xl font-bold leading-7 tracking-tight text-ink"
           >
-            {mode === "login" ? "Inicia sesión" : "Crea tu cuenta"}
+            {sentTo
+              ? "Revisa tu correo"
+              : mode === "login"
+                ? "Inicia sesión"
+                : "Crea tu cuenta"}
           </h1>
           <p className="text-sm leading-5 text-muted">
             Para reportar un avistamiento necesitas una cuenta.
           </p>
         </div>
-
-        {/* Pestañas */}
-        <div role="tablist" className="flex gap-6 border-b border-hairline">
-          <button
-            type="button"
-            role="tab"
-            aria-selected={mode === "login"}
-            onClick={() => switchMode("login")}
-            className={tabClass(mode === "login")}
-          >
-            Iniciar sesión
-          </button>
-          <button
-            type="button"
-            role="tab"
-            aria-selected={mode === "signup"}
-            onClick={() => switchMode("signup")}
-            className={tabClass(mode === "signup")}
-          >
-            Crear cuenta
-          </button>
-        </div>
-
-        <form onSubmit={handleSubmit} className="flex flex-col gap-4">
-          {mode === "signup" && (
-            <label className="flex flex-col gap-1.5">
-              <span className="text-sm font-semibold text-ink">
-                Nombre para mostrar
-              </span>
-              <input
-                type="text"
-                placeholder="Cómo te verán otras personas"
-                value={displayName}
-                onChange={(e) => setDisplayName(e.target.value)}
-                className={INPUT_CLASS}
-              />
-            </label>
-          )}
-
-          <label className="flex flex-col gap-1.5">
-            <span className="text-sm font-semibold text-ink">
-              Correo electrónico
-            </span>
-            <input
-              type="email"
-              required
-              placeholder="nombre@correo.com"
-              value={email}
-              onChange={(e) => setEmail(e.target.value)}
-              className={INPUT_CLASS}
-            />
-          </label>
-
-          <label className="flex flex-col gap-1.5">
-            <span className="text-sm font-semibold text-ink">Contraseña</span>
-            <input
-              type="password"
-              required
-              minLength={6}
-              placeholder="Mínimo 6 caracteres"
-              value={password}
-              onChange={(e) => setPassword(e.target.value)}
-              className={INPUT_CLASS}
-            />
-          </label>
-
-          {/* Mensaje de error de Supabase, en el texto de alerta (buen contraste) */}
-          {error && (
-            <p role="alert" className="text-sm font-semibold text-alert-text">
-              {error}
+        {sentTo ? (
+          <div className="flex flex-col gap-4">
+            <p role="status" className="text-[15px] leading-6 text-ink">
+              Te enviamos un correo a <strong>{sentTo}</strong> para confirmar
+              tu cuenta. Abre el enlace que trae y luego inicia sesión.
             </p>
-          )}
+            <p className="text-sm leading-5 text-muted">
+              Si no lo ves, revisa la carpeta de spam.
+            </p>
+            <button
+              type="button"
+              onClick={() => {
+                setSentTo(null);
+                setPassword("");
+                switchMode("login");
+              }}
+              className="flex h-[52px] items-center justify-center rounded-xl bg-ink text-base font-semibold text-surface"
+            >
+              Ir a iniciar sesión
+            </button>
+          </div>
+        ) : (
+          <>
+            {/* Pestañas */}
+            <div role="tablist" className="flex gap-6 border-b border-hairline">
+              <button
+                type="button"
+                role="tab"
+                aria-selected={mode === "login"}
+                onClick={() => switchMode("login")}
+                className={tabClass(mode === "login")}
+              >
+                Iniciar sesión
+              </button>
+              <button
+                type="button"
+                role="tab"
+                aria-selected={mode === "signup"}
+                onClick={() => switchMode("signup")}
+                className={tabClass(mode === "signup")}
+              >
+                Crear cuenta
+              </button>
+            </div>
 
-          <button
-            type="submit"
-            disabled={loading}
-            aria-busy={loading}
-            className="flex h-[52px] items-center justify-center gap-2 rounded-xl bg-ink text-base font-semibold text-surface disabled:opacity-70"
-          >
-            {loading ? (
-              <>
-                <Spinner />
-                {mode === "login" ? "Iniciando sesión…" : "Creando cuenta…"}
-              </>
-            ) : mode === "login" ? (
-              "Iniciar sesión"
-            ) : (
-              "Crear cuenta"
-            )}
-          </button>
-        </form>
+            <form onSubmit={handleSubmit} className="flex flex-col gap-4">
+              {mode === "signup" && (
+                <label className="flex flex-col gap-1.5">
+                  <span className="text-sm font-semibold text-ink">
+                    Nombre para mostrar
+                  </span>
+                  <input
+                    type="text"
+                    placeholder="Cómo te verán otras personas"
+                    value={displayName}
+                    onChange={(e) => setDisplayName(e.target.value)}
+                    className={INPUT_CLASS}
+                  />
+                </label>
+              )}
+
+              <label className="flex flex-col gap-1.5">
+                <span className="text-sm font-semibold text-ink">
+                  Correo electrónico
+                </span>
+                <input
+                  type="email"
+                  required
+                  placeholder="nombre@correo.com"
+                  value={email}
+                  onChange={(e) => setEmail(e.target.value)}
+                  className={INPUT_CLASS}
+                />
+              </label>
+
+              <label className="flex flex-col gap-1.5">
+                <span className="text-sm font-semibold text-ink">
+                  Contraseña
+                </span>
+                <input
+                  type="password"
+                  required
+                  minLength={6}
+                  placeholder="Mínimo 6 caracteres"
+                  value={password}
+                  onChange={(e) => setPassword(e.target.value)}
+                  className={INPUT_CLASS}
+                />
+              </label>
+
+              {/* Mensaje de error de Supabase, en el texto de alerta (buen contraste) */}
+              {error && (
+                <p
+                  role="alert"
+                  className="text-sm font-semibold text-alert-text"
+                >
+                  {error}
+                </p>
+              )}
+
+              <button
+                type="submit"
+                disabled={loading}
+                aria-busy={loading}
+                className="flex h-[52px] items-center justify-center gap-2 rounded-xl bg-ink text-base font-semibold text-surface disabled:opacity-70"
+              >
+                {loading ? (
+                  <>
+                    <Spinner />
+                    {mode === "login" ? "Iniciando sesión…" : "Creando cuenta…"}
+                  </>
+                ) : mode === "login" ? (
+                  "Iniciar sesión"
+                ) : (
+                  "Crear cuenta"
+                )}
+              </button>
+            </form>
+          </>
+        )}
       </div>
     </div>
   );
