@@ -5,6 +5,9 @@ import Link from "next/link";
 import { CloseIcon } from "@/components/Icons";
 import { StepBar } from "@/components/wizard/StepBar";
 import { StepPhoto } from "@/components/wizard/StepPhoto";
+import { StepCategory } from "@/components/wizard/StepCategory";
+import { PhotoHero, PhotoPanel } from "@/components/wizard/PhotoHeader";
+import { CATEGORY_LABELS } from "@/lib/labels";
 import { newDraft, type Draft, type PhotoItem } from "@/lib/observation-draft";
 
 const TOTAL_STEPS = 3;
@@ -38,14 +41,24 @@ export function ObservationWizard() {
     window.scrollTo(0, 0);
   }, [step]);
 
-  // TEMPORAL: en el paso 3 el botón publicará (etapa 5)
+  const hasPhoto = draft.photos.length > 0;
+  // En los pasos 2 y 3, con foto, la foto hace de encabezado (celular) o de panel (computador)
+  const showPhoto = step > 1 && hasPhoto;
+  const categoryLabel = draft.category ? CATEGORY_LABELS[draft.category] : null;
+
   const nextDisabled =
-    (step === 1 && processingPhotos) || step === TOTAL_STEPS;
+    (step === 1 && processingPhotos) ||
+    (step === 2 && !draft.category) || // la categoría es obligatoria
+    step === TOTAL_STEPS; // TEMPORAL: en el paso 3 el botón publicará (etapa 5)
 
   return (
     <div className="flex min-h-dvh flex-col bg-surface">
-      {/* Barra superior: cerrar y título (en computador va alineada a la izquierda) */}
-      <header className="flex min-h-[56px] items-center gap-1 border-b border-hairline px-2 lg:min-h-16 lg:px-6">
+      {/* Barra superior: cerrar y título. En celular, con foto, la reemplaza el encabezado de foto */}
+      <header
+        className={`${
+          showPhoto ? "hidden lg:flex" : "flex"
+        } min-h-[56px] items-center gap-1 border-b border-hairline px-2 lg:min-h-16 lg:px-6`}
+      >
         <Link
           href="/"
           aria-label="Cerrar y volver al inicio"
@@ -60,33 +73,66 @@ export function ObservationWizard() {
         <span className="w-11 flex-shrink-0 lg:hidden" aria-hidden="true" />
       </header>
 
-      {/* Contenido: una columna en celular; en computador, 640 px en el paso 1 y 960 px en los demás */}
+      {showPhoto && (
+        <PhotoHero
+          photoUrl={draft.photos[0].url}
+          step={step}
+          total={TOTAL_STEPS}
+          chip={step === TOTAL_STEPS ? categoryLabel : null}
+          compact={step === TOTAL_STEPS}
+          onBack={() => setStep((s) => s - 1)}
+          onChangePhoto={() => setStep(1)}
+        />
+      )}
+
+      {/* Contenido: una columna en celular; en computador, 640 px (sin foto al lado) o 960 px (con foto) */}
       <div
         className={`mx-auto flex w-full max-w-md flex-1 flex-col ${
-          step === 1 ? "lg:max-w-[640px]" : "lg:max-w-[960px]"
+          showPhoto ? "lg:max-w-[960px]" : "lg:max-w-[640px]"
         }`}
       >
         <div className="flex flex-1 flex-col gap-4 px-5 pb-4 pt-4 lg:px-0 lg:pt-7">
-          <StepBar step={step} total={TOTAL_STEPS} />
+          {/* Con foto en celular, la barra de pasos va dentro del encabezado de foto */}
+          <div className={showPhoto ? "hidden lg:block" : ""}>
+            <StepBar step={step} total={TOTAL_STEPS} />
+          </div>
 
-          <h2 className="font-display text-[28px] font-bold leading-8 tracking-tight text-ink">
-            {step === 1 && "¿Qué estás viendo?"}
-            {step === 2 && "¿Qué es?"}
-            {step === 3 && "Dónde y cuándo"}
-          </h2>
+          <div className="flex flex-1 flex-col gap-4 lg:flex-row lg:gap-10">
+            {showPhoto && (
+              <PhotoPanel
+                photoUrl={draft.photos[0].url}
+                chip={categoryLabel}
+                onChangePhoto={() => setStep(1)}
+              />
+            )}
 
-          {step === 1 && (
-            <StepPhoto
-              photos={draft.photos}
-              setPhotos={setPhotos}
-              processing={processingPhotos}
-              onProcessingChange={setProcessingPhotos}
-            />
-          )}
-          {/* TEMPORAL: aquí irán los pasos 2 y 3 (etapas 4 y 5) */}
-          {step > 1 && (
-            <p className="text-sm text-muted">Contenido del paso {step}.</p>
-          )}
+            <div className="flex min-w-0 flex-1 flex-col gap-4">
+              <h2 className="font-display text-[28px] font-bold leading-8 tracking-tight text-ink">
+                {step === 1 && "¿Qué estás viendo?"}
+                {step === 2 && "¿Qué es?"}
+                {step === 3 && "Dónde y cuándo"}
+              </h2>
+
+              {step === 1 && (
+                <StepPhoto
+                  photos={draft.photos}
+                  setPhotos={setPhotos}
+                  processing={processingPhotos}
+                  onProcessingChange={setProcessingPhotos}
+                />
+              )}
+              {step === 2 && (
+                <StepCategory
+                  value={draft.category}
+                  onChange={(category) => setDraft((d) => ({ ...d, category }))}
+                />
+              )}
+              {/* TEMPORAL: aquí irá el paso 3 (etapa 5) */}
+              {step === 3 && (
+                <p className="text-sm text-muted">Contenido del paso 3.</p>
+              )}
+            </div>
+          </div>
         </div>
 
         {/* Botones: quedan pegados abajo mientras el contenido se desplaza */}
@@ -106,8 +152,7 @@ export function ObservationWizard() {
             disabled={nextDisabled}
             className="h-[52px] flex-1 rounded-xl bg-ink text-base font-semibold text-surface disabled:opacity-50 lg:w-[200px] lg:flex-none"
           >
-            {step === 1 &&
-              (draft.photos.length > 0 ? "Siguiente" : "Seguir sin foto")}
+            {step === 1 && (hasPhoto ? "Siguiente" : "Seguir sin foto")}
             {step === 2 && "Siguiente"}
             {step === 3 && "Publicar avistamiento"}
           </button>

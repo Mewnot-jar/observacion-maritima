@@ -12,6 +12,7 @@ export type Draft = {
   // reconoce la llave y no crea un segundo avistamiento (etapa 5)
   idempotencyKey: string;
   photos: PhotoItem[];
+  category: string | null; // ave, mamifero_marino, pez… (obligatoria para publicar)
 };
 
 // UUID v4. crypto.randomUUID solo existe en páginas seguras (HTTPS o localhost);
@@ -26,5 +27,5 @@ export function newIdempotencyKey(): string {
 }
 
 export function newDraft(): Draft {
-  return { idempotencyKey: newIdempotencyKey(), photos: [] };
+  return { idempotencyKey: newIdempotencyKey(), photos: [], category: null };
 }
