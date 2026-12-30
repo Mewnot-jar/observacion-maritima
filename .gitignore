@@ -32,3 +32,6 @@ desktop.ini
 
 # ===== Logs =====
 *.log
+
+# Consultas guardadas del editor SQL de Supabase Studio
+snippets/

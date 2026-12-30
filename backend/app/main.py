@@ -4,7 +4,15 @@ from app.config import settings
 from app.routers import observations
 from app.routers import species
 
-app = FastAPI(title="Observacion Maritima Api")
+# En producción se oculta la documentación interactiva de la API
+is_production = settings.environment == "production"
+
+app = FastAPI(
+    title="Observacion Maritima Api",
+    docs_url=None if is_production else "/docs",
+    redoc_url=None if is_production else "/redoc",
+    openapi_url=None if is_production else "/openapi.json",
+)
 
 # Convierte "a.com,b.com" en una lista, ignorando espacios y valores vacíos
 origins = [o.strip() for o in settings.cors_origins.split(",") if o.strip()]
