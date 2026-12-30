@@ -185,7 +185,7 @@ function Fact({ label, value }: { label: string; value: string }) {
 }
 
 function CategoryIcon({ category }: { category: string | null }) {
-  const stroke = "#0B2E3A";
+  const stroke = "#19344F"; // mismo azul oscuro que --color-ink
   if (category === "ave") {
     return (
       <svg
