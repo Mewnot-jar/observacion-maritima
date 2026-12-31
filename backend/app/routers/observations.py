@@ -15,6 +15,18 @@ from app.storage import upload_photo, get_public_url, delete_photos
 
 router = APIRouter(prefix="/api/observations", tags=["observations"])
 MAX_PHOTOS_PER_OBSERVATION = 3
+def _check_species_exists(db: Session, species_id: uuid_lib.UUID | None) -> None:
+    """Rechaza con 422 un species_id que no está en el catálogo.
+
+    Sin esta revisión, la llave foránea de la base de datos lo rechaza y el
+    usuario ve un error 500 en vez de un mensaje claro.
+    """
+    if species_id is None:
+        return  # sin especie es válido: es lo que pasa con "No sé cuál es"
+    existe = db.query(Species.id).filter(Species.id == species_id).first()
+    if not existe:
+        raise HTTPException(status_code=422, detail="La especie no existe en el catálogo")
+    
 def _find_by_idempotency_key(db: Session, user_id: str, key: uuid_lib.UUID) -> Observation | None:
     """Busca un avistamiento que este usuario ya creó con esta llave."""
     return (
@@ -120,6 +132,8 @@ def create_observation(
         if existing:
             response.status_code = 200
             return _observation_out(db, existing)
+        
+    _check_species_exists(db, payload.species_id)
 
     point = from_shape(Point(payload.longitude, payload.latitude), srid=4326)
 
@@ -326,6 +340,9 @@ def update_observation(
         raise HTTPException(status_code=403, detail="No puedes editar una observación que no es tuya")
 
     update_data = payload.model_dump(exclude_unset=True) 
+
+    if "species_id" in update_data:
+        _check_species_exists(db, update_data["species_id"])
 
     if "latitude" in update_data or "longitude" in update_data:
         lat = update_data.pop("latitude", None)

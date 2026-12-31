@@ -1,0 +1,112 @@
+# Lista inicial del catálogo de especies (norte de Chile).
+# Formato: categoria | nombre científico | nombre común sugerido
+# Las líneas que empiezan con # se ignoran.
+
+# --- Aves marinas y costeras ---
+ave | Pelecanus thagus | Pelícano peruano
+ave | Sula variegata | Piquero
+ave | Phalacrocorax bougainvillii | Guanay
+ave | Phalacrocorax brasilianus | Yeco
+ave | Phalacrocorax gaimardi | Lile
+ave | Leucophaeus modestus | Gaviota garuma
+ave | Larus dominicanus | Gaviota dominicana
+ave | Larus belcheri | Gaviota peruana
+ave | Leucophaeus pipixcan | Gaviota de Franklin
+ave | Sterna hirundinacea | Gaviotín sudamericano
+ave | Thalasseus elegans | Gaviotín elegante
+ave | Larosterna inca | Gaviotín monja
+ave | Rynchops niger | Rayador
+ave | Spheniscus humboldti | Pingüino de Humboldt
+ave | Haematopus palliatus | Pilpilén
+ave | Haematopus ater | Pilpilén negro
+ave | Arenaria interpres | Vuelvepiedras
+ave | Calidris alba | Playero blanco
+ave | Numenius phaeopus | Zarapito
+ave | Egretta thula | Garza chica
+ave | Ardea alba | Garza grande
+ave | Nycticorax nycticorax | Huairavo
+ave | Himantopus mexicanus | Perrito
+ave | Phoenicopterus chilensis | Flamenco chileno
+ave | Cathartes aura | Jote de cabeza colorada
+ave | Coragyps atratus | Jote de cabeza negra
+ave | Cinclodes nigrofumosus | Churrete costero
+ave | Ardenna grisea | Fardela negra
+ave | Oceanites gracilis | Golondrina de mar chica
+ave | Pelecanoides garnotii | Yunco
+ave | Thalassarche melanophris | Albatros de ceja negra
+
+# --- Mamíferos marinos ---
+mamifero_marino | Otaria flavescens | Lobo marino común
+mamifero_marino | Arctocephalus australis | Lobo fino austral
+mamifero_marino | Lontra felina | Chungungo
+mamifero_marino | Tursiops truncatus | Delfín nariz de botella
+mamifero_marino | Delphinus delphis | Delfín común
+mamifero_marino | Lagenorhynchus obscurus | Delfín oscuro
+mamifero_marino | Grampus griseus | Delfín de Risso
+mamifero_marino | Phocoena spinipinnis | Marsopa espinosa
+mamifero_marino | Globicephala macrorhynchus | Calderón de aleta corta
+mamifero_marino | Orcinus orca | Orca
+mamifero_marino | Physeter macrocephalus | Cachalote
+mamifero_marino | Megaptera novaeangliae | Ballena jorobada
+mamifero_marino | Balaenoptera physalus | Ballena fin
+mamifero_marino | Balaenoptera musculus | Ballena azul
+
+# --- Peces ---
+pez | Engraulis ringens | Anchoveta
+pez | Sardinops sagax | Sardina española
+pez | Trachurus murphyi | Jurel
+pez | Scomber japonicus | Caballa
+pez | Merluccius gayi | Merluza común
+pez | Sarda chiliensis | Bonito
+pez | Xiphias gladius | Pez espada
+pez | Seriola lalandi | Dorado de altura
+pez | Cheilodactylus variegatus | Pintacha
+pez | Girella laevifrons | Baunco
+pez | Graus nigra | Vieja negra
+pez | Isacia conceptionis | Cabinza
+pez | Sciaena deliciosa | Lorna
+pez | Paralichthys adspersus | Lenguado
+pez | Cilus gilberti | Corvina
+pez | Mugil cephalus | Lisa
+pez | Odontesthes regia | Pejerrey de mar
+pez | Genypterus maculatus | Congrio negro
+pez | Medialuna ancietae | Acha
+pez | Pinguipes chilensis | Rollizo
+pez | Prionace glauca | Tiburón azul
+pez | Isurus oxyrinchus | Marrajo
+pez | Mola mola | Pez luna
+
+# --- Invertebrados ---
+invertebrado | Metacarcinus edwardsii | Jaiba marmola
+invertebrado | Romaleon setosum | Jaiba peluda
+invertebrado | Pyura chilensis | Piure
+invertebrado | Concholepas concholepas | Loco
+invertebrado | Fissurella latimarginata | Lapa negra
+invertebrado | Loxechinus albus | Erizo
+invertebrado | Heliaster helianthus | Estrella de mar
+invertebrado | Dosidicus gigas | Jibia
+invertebrado | Octopus mimus | Pulpo del norte
+invertebrado | Perumytilus purpuratus | Chorito maico
+invertebrado | Argopecten purpuratus | Ostión del norte
+invertebrado | Mesodesma donacium | Macha
+invertebrado | Emerita analoga | Pulga de mar
+invertebrado | Austromegabalanus psittacus | Picoroco
+invertebrado | Pleuroncodes monodon | Langostino colorado
+invertebrado | Chiton granosus | Chitón
+invertebrado | Tegula atra | Caracol negro
+invertebrado | Chrysaora plocamia | Medusa
+
+# --- Algas ---
+alga_flora | Macrocystis pyrifera | Huiro
+alga_flora | Lessonia trabeculata | Huiro palo
+alga_flora | Lessonia berteroana | Huiro negro
+alga_flora | Ulva lactuca | Lechuga de mar
+alga_flora | Pyropia columbina | Luche
+alga_flora | Gracilaria chilensis | Pelillo
+alga_flora | Chondracanthus chamissoi | Chicoria de mar
+alga_flora | Durvillaea antarctica | Cochayuyo
+
+# --- Otros (tortugas marinas) ---
+otro | Chelonia mydas | Tortuga verde
+otro | Lepidochelys olivacea | Tortuga olivácea
+otro | Dermochelys coriacea | Tortuga laúd

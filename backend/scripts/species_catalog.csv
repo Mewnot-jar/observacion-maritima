@@ -1,0 +1,98 @@
+﻿categoria,nombre_cientifico,nombre_comun,alias,source,source_id,comun_lista,comun_inat,avisos
+ave,Pelecanus thagus,Pelícano peruano,,inaturalist,4325,Pelícano peruano,Pelícano peruano,El nombre científico viene de iNaturalist
+ave,Sula variegata,Piquero,Piquero peruano,inaturalist,3796,Piquero,Piquero peruano,El nombre científico viene de iNaturalist
+ave,Leucocarbo bougainvilliorum,Guanay,Phalacrocorax bougainvillii,inaturalist,1580339,Guanay,Guanay,El nombre científico viene de iNaturalist
+ave,Nannopterum brasilianum,Yeco,Corúa Neotropical;Phalacrocorax brasilianus,inaturalist,1289601,Yeco,Corúa Neotropical,El nombre científico viene de iNaturalist
+ave,Poikilocarbo gaimardi,Lile,Phalacrocorax gaimardi,inaturalist,1289608,Lile,Lile,El nombre científico viene de iNaturalist
+ave,Leucophaeus modestus,Gaviota garuma,Gaviota Gris,inaturalist,144513,Gaviota garuma,Gaviota Gris,El nombre científico viene de iNaturalist
+ave,Larus dominicanus,Gaviota dominicana,Gaviota Meridional,inaturalist,4388,Gaviota dominicana,Gaviota Meridional,El nombre científico viene de iNaturalist
+ave,Larus belcheri,Gaviota peruana,,inaturalist,4371,Gaviota peruana,Gaviota peruana,El nombre científico viene de iNaturalist
+ave,Leucophaeus pipixcan,Gaviota de Franklin,,inaturalist,144515,Gaviota de Franklin,Gaviota de Franklin,El nombre científico viene de iNaturalist
+ave,Sterna hirundinacea,Gaviotín sudamericano,,inaturalist,4454,Gaviotín sudamericano,Gaviotín sudamericano,El nombre científico viene de iNaturalist
+ave,Thalasseus elegans,Gaviotín elegante,Charrán elegante,inaturalist,144542,Gaviotín elegante,Charrán elegante,El nombre científico viene de iNaturalist
+ave,Larosterna inca,Gaviotín monja,,inaturalist,4551,Gaviotín monja,Gaviotín monja,El nombre científico viene de iNaturalist
+ave,Rynchops niger,Rayador,Rayador americano,inaturalist,4496,Rayador,Rayador americano,El nombre científico viene de iNaturalist
+ave,Spheniscus humboldti,Pingüino de Humboldt,,inaturalist,3814,Pingüino de Humboldt,Pingüino de Humboldt,El nombre científico viene de iNaturalist
+ave,Haematopus palliatus,Pilpilén,Ostrero Americano,inaturalist,4840,Pilpilén,Ostrero Americano,El nombre científico viene de iNaturalist
+ave,Haematopus ater,Pilpilén negro,Ostrero negro,inaturalist,4852,Pilpilén negro,Ostrero negro,El nombre científico viene de iNaturalist
+ave,Arenaria interpres,Vuelvepiedras,Vuelvepiedras Rojizo,inaturalist,3938,Vuelvepiedras,Vuelvepiedras Rojizo,El nombre científico viene de iNaturalist
+ave,Calidris alba,Playero blanco,,inaturalist,3849,Playero blanco,Playero blanco,El nombre científico viene de iNaturalist
+ave,Numenius phaeopus,Zarapito,Zarapito trinador euroasiático,inaturalist,3901,Zarapito,Zarapito trinador euroasiático,El nombre científico viene de iNaturalist
+ave,Egretta thula,Garza chica,Garza dedos dorados,inaturalist,4940,Garza chica,Garza dedos dorados,El nombre científico viene de iNaturalist
+ave,Ardea alba,Garza grande,Garza blanca,inaturalist,144455,Garza grande,Garza blanca,El nombre científico viene de iNaturalist
+ave,Nycticorax nycticorax,Huairavo,Garza Nocturna Corona Negra,inaturalist,4981,Huairavo,Garza Nocturna Corona Negra,El nombre científico viene de iNaturalist
+ave,Himantopus mexicanus,Perrito,Monjita Americana,inaturalist,4836,Perrito,Monjita Americana,El nombre científico viene de iNaturalist
+ave,Phoenicopterus chilensis,Flamenco chileno,,inaturalist,4258,Flamenco chileno,Flamenco chileno,El nombre científico viene de iNaturalist
+ave,Cathartes aura,Jote de cabeza colorada,Zopilote aura,inaturalist,4756,Jote de cabeza colorada,Zopilote aura,El nombre científico viene de iNaturalist
+ave,Coragyps atratus,Jote de cabeza negra,Zopilote común,inaturalist,4765,Jote de cabeza negra,Zopilote común,El nombre científico viene de iNaturalist
+ave,Cinclodes nigrofumosus,Churrete costero,,inaturalist,11377,Churrete costero,Churrete costero,El nombre científico viene de iNaturalist
+ave,Ardenna grisea,Fardela negra,Pardela gris,inaturalist,502899,Fardela negra,Pardela gris,El nombre científico viene de iNaturalist
+ave,Oceanites gracilis,Golondrina de mar chica,,inaturalist,4149,Golondrina de mar chica,Golondrina de mar chica,El nombre científico viene de iNaturalist
+ave,Pelecanoides garnotii,Yunco,,inaturalist,4127,Yunco,Yunco,El nombre científico viene de iNaturalist
+ave,Thalassarche melanophris,Albatros de ceja negra,Albatros ceja negra,inaturalist,144433,Albatros de ceja negra,Albatros ceja negra,El nombre científico viene de iNaturalist
+mamifero_marino,Otaria byronia,Lobo marino común,Lobo marino de un pelo;Otaria flavescens,worms,344630,Lobo marino común,Lobo marino de un pelo,WoRMS: 'Otaria flavescens' no es el nombre aceptado; se usa Otaria byronia
+mamifero_marino,Arctocephalus australis,Lobo fino austral,Oso Marino Austral,worms,231435,Lobo fino austral,Oso Marino Austral,
+mamifero_marino,Lutra felina,Chungungo,Lontra felina,worms,477316,Chungungo,Chungungo,WoRMS: 'Lontra felina' no es el nombre aceptado; se usa Lutra felina
+mamifero_marino,Tursiops truncatus,Delfín nariz de botella,Delfín mular,worms,137111,Delfín nariz de botella,Delfín mular,
+mamifero_marino,Delphinus delphis,Delfín común,,worms,137094,Delfín común,Delfín común,
+mamifero_marino,Lagenorhynchus obscurus,Delfín oscuro,Delfín de Fitzroy;Aethalodelphis obscurus,worms,231434,Delfín oscuro,Delfín de Fitzroy,
+mamifero_marino,Grampus griseus,Delfín de Risso,,worms,137098,Delfín de Risso,Delfín de Risso,
+mamifero_marino,Phocoena spinipinnis,Marsopa espinosa,,worms,343898,Marsopa espinosa,Marsopa espinosa,
+mamifero_marino,Globicephala macrorhynchus,Calderón de aleta corta,Ballena piloto,worms,137096,Calderón de aleta corta,Ballena piloto,
+mamifero_marino,Orcinus orca,Orca,,worms,137102,Orca,Orca,
+mamifero_marino,Physeter macrocephalus,Cachalote,Ballena de esperma,worms,137119,Cachalote,Ballena de esperma,
+mamifero_marino,Megaptera novaeangliae,Ballena jorobada,,worms,137092,Ballena jorobada,Ballena jorobada,
+mamifero_marino,Balaenoptera physalus,Ballena fin,Ballena de aleta,worms,137091,Ballena fin,Ballena de aleta,
+mamifero_marino,Balaenoptera musculus,Ballena azul,,worms,137090,Ballena azul,Ballena azul,
+pez,Engraulis ringens,Anchoveta,Anchoveta peruana,worms,272287,Anchoveta,Anchoveta peruana,
+pez,Sardinops sagax,Sardina española,Sardina Monterrey,worms,217452,Sardina española,Sardina Monterrey,
+pez,Trachurus murphyi,Jurel,,worms,273303,Jurel,Jurel,
+pez,Scomber japonicus,Caballa,Macarela estornino,worms,127022,Caballa,Macarela estornino,
+pez,Merluccius gayi,Merluza común,Merluza,worms,293628,Merluza común,Merluza,
+pez,Sarda chiliensis,Bonito,Bonito del Pacífico oriental,worms,293729,Bonito,Bonito del Pacífico oriental,
+pez,Xiphias gladius,Pez espada,,worms,127094,Pez espada,Pez espada,
+pez,Seriola lalandi,Dorado de altura,Jurel de la Baja,worms,218436,Dorado de altura,Jurel de la Baja,
+pez,Chirodactylus variegatus,Pintacha,Bilagay;Cheilodactylus variegatus,worms,312121,Pintacha,Bilagay,WoRMS: 'Cheilodactylus variegatus' no es el nombre aceptado; se usa Chirodactylus variegatus
+pez,Girella laevifrons,Baunco,Baúnco,worms,314470,Baunco,Baúnco,
+pez,Graus nigra,Vieja negra,,worms,280941,Vieja negra,Vieja Negra,
+pez,Isacia conceptionis,Cabinza,,worms,281184,Cabinza,Cabinza,
+pez,Callaus deliciosa,Lorna,Sciaena deliciosa,worms,1674231,Lorna,Lorna,WoRMS: 'Sciaena deliciosa' no es el nombre aceptado; se usa Callaus deliciosa
+pez,Paralichthys adspersus,Lenguado,Lenguado fino,worms,275806,Lenguado,Lenguado fino,
+pez,Cilus gilberti,Corvina,,worms,280187,Corvina,Corvina,
+pez,Mugil cephalus,Lisa,Lisa rayada,worms,126983,Lisa,Lisa rayada,
+pez,Odontesthes regia,Pejerrey de mar,,worms,281830,Pejerrey de mar,Pejerrey de mar,
+pez,Genypterus maculatus,Congrio negro,,worms,278705,Congrio negro,Congrio negro,
+pez,Medialuna ancietae,Acha,,worms,281540,Acha,Acha,
+pez,Pinguipes chilensis,Rollizo,,worms,279407,Rollizo,Rollizo,
+pez,Prionace glauca,Tiburón azul,,worms,105801,Tiburón azul,Tiburón azul,
+pez,Isurus oxyrinchus,Marrajo,Mako,worms,105839,Marrajo,Mako,
+pez,Mola mola,Pez luna,Mola,worms,127405,Pez luna,Mola,
+invertebrado,Metacarcinus edwardsii,Jaiba marmola,,worms,440386,Jaiba marmola,Jaiba marmola,
+invertebrado,Romaleon setosum,Jaiba peluda,Cangrejo peludo,worms,877869,Jaiba peluda,Cangrejo peludo,
+invertebrado,Pyura chilensis,Piure,,worms,251256,Piure,Piure,
+invertebrado,Concholepas concholepas,Loco,,worms,395353,Loco,Loco,
+invertebrado,Fissurella latimarginata,Lapa negra,,worms,570473,Lapa negra,,iNaturalist no tiene nombre en español
+invertebrado,Loxechinus albus,Erizo,Erizo comestible,worms,160809,Erizo,Erizo comestible,
+invertebrado,Heliaster helianthus,Estrella de mar,Sol de mar,worms,255073,Estrella de mar,Sol de mar,
+invertebrado,Dosidicus gigas,Jibia,Calamar de Humboldt,worms,342291,Jibia,Calamar de Humboldt,
+invertebrado,Octopus mimus,Pulpo del norte,Pulpo de los Changos,worms,342001,Pulpo del norte,Pulpo de los Changos,
+invertebrado,Perumytilus purpuratus,Chorito maico,,worms,600490,Chorito maico,Chorito maico,
+invertebrado,Argopecten purpuratus,Ostión del norte,Concha de Abanico,worms,394269,Ostión del norte,Concha de Abanico,
+invertebrado,Mesodesma donacium,Macha,,worms,367843,Macha,Macha,
+invertebrado,Emerita analoga,Pulga de mar,Cangrejo topo,worms,467695,Pulga de mar,Cangrejo topo,
+invertebrado,Austromegabalanus psittacus,Picoroco,,worms,535006,Picoroco,Picoroco,
+invertebrado,Grimothea monodon,Langostino colorado,Langosta chaparra;Pleuroncodes monodon,worms,1607502,Langostino colorado,Langosta chaparra,WoRMS: 'Pleuroncodes monodon' no es el nombre aceptado; se usa Grimothea monodon
+invertebrado,Chiton granosus,Chitón,Quitón con granos,worms,386777,Chitón,Quitón con granos,
+invertebrado,Tegula atra,Caracol negro,Tegula negra,worms,533469,Caracol negro,Tegula negra,
+invertebrado,Chrysaora plocamia,Medusa,Medusa boca de bandera,worms,287210,Medusa,Medusa boca de bandera,
+alga_flora,Macrocystis pyrifera,Huiro,Kelp gigante,worms,232231,Huiro,Kelp gigante,
+alga_flora,Lessonia trabeculata,Huiro palo,,worms,373655,Huiro palo,,iNaturalist no tiene nombre en español
+alga_flora,Lessonia berteroana,Huiro negro,,worms,666977,Huiro negro,,iNaturalist no tiene nombre en español
+alga_flora,Ulva lactuca,Lechuga de mar,Lechuga marina,worms,145984,Lechuga de mar,Lechuga marina,
+alga_flora,Pyropia columbina,Luche,,worms,626037,Luche,,iNaturalist no tiene nombre en español
+alga_flora,Gracilaria chilensis,Pelillo,,worms,373381,Pelillo,Pelillo,
+alga_flora,Chondracanthus chamissoi,Chicoria de mar,Mococho,worms,213951,Chicoria de mar,Mococho,
+alga_flora,Durvillaea antarctica,Cochayuyo,,worms,373370,Cochayuyo,Cochayuyo,
+otro,Chelonia mydas,Tortuga verde,,worms,137206,Tortuga verde,Tortuga verde,
+otro,Lepidochelys olivacea,Tortuga olivácea,Tortuga Golfina,worms,220293,Tortuga olivácea,Tortuga Golfina,
+otro,Dermochelys coriacea,Tortuga laúd,,worms,137209,Tortuga laúd,Tortuga Laúd,
