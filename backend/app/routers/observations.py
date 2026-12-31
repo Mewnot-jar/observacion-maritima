@@ -1,7 +1,8 @@
 from collections import defaultdict
 
-from fastapi import APIRouter, Depends, HTTPException, UploadFile, File
+from fastapi import APIRouter, Depends, HTTPException, Response, UploadFile, File
 from sqlalchemy.orm import Session
+from sqlalchemy.exc import IntegrityError
 from geoalchemy2.shape import to_shape, from_shape
 from shapely.geometry import Point
 import uuid as uuid_lib
@@ -14,7 +15,49 @@ from app.storage import upload_photo, get_public_url, delete_photos
 
 router = APIRouter(prefix="/api/observations", tags=["observations"])
 MAX_PHOTOS_PER_OBSERVATION = 3
+def _find_by_idempotency_key(db: Session, user_id: str, key: uuid_lib.UUID) -> Observation | None:
+    """Busca un avistamiento que este usuario ya creó con esta llave."""
+    return (
+        db.query(Observation)
+        .filter(
+            Observation.user_id == uuid_lib.UUID(user_id),
+            Observation.idempotency_key == key,
+        )
+        .first()
+    )
 
+
+def _observation_out(db: Session, observation: Observation) -> ObservationOut:
+    """Arma la respuesta de un avistamiento que ya está guardado en la base."""
+    species_name = None
+    if observation.species_id:
+        species = db.query(Species).filter(Species.id == observation.species_id).first()
+        species_name = species.common_name if species else None
+
+    point = to_shape(observation.location)
+    media_rows = db.query(Media).filter(Media.observation_id == observation.id).all()
+
+    return ObservationOut(
+        id=observation.id,
+        species_common_name=species_name,
+        category=observation.category,
+        observed_at=observation.observed_at,
+        latitude=point.y,
+        longitude=point.x,
+        location_name=observation.location_name,
+        individual_count=observation.individual_count,
+        behavior=observation.behavior,
+        confidence_level=observation.confidence_level,
+        is_alert=observation.is_alert,
+        is_verified=observation.is_verified,
+        notes=observation.notes,
+        species_id=observation.species_id,
+        is_hidden=observation.is_hidden,
+        media=[
+            MediaOut(id=m.id, url=get_public_url(m.storage_path), media_type=m.media_type)
+            for m in media_rows
+        ],
+    )
 @router.get("", response_model=list[ObservationOut])
 def list_observations(db: Session = Depends(get_db)):
     results = (
@@ -58,12 +101,26 @@ def list_observations(db: Session = Depends(get_db)):
         ))
     return feed
 
-@router.post("", response_model=ObservationOut, status_code=201)
+@router.post(
+    "",
+    response_model=ObservationOut,
+    status_code=201,
+    responses={200: {"model": ObservationOut, "description": "Ya existía un avistamiento con esa llave"}},
+)
 def create_observation(
     payload: ObservationCreate,
+    response: Response,
     current_user: CurrentUser = Depends(get_current_user),
     db: Session = Depends(get_db)
 ):
+    # Si este envío ya se procesó (misma llave), se devuelve el avistamiento
+    # que se creó entonces, con código 200, en vez de crear otro.
+    if payload.idempotency_key:
+        existing = _find_by_idempotency_key(db, current_user.id, payload.idempotency_key)
+        if existing:
+            response.status_code = 200
+            return _observation_out(db, existing)
+
     point = from_shape(Point(payload.longitude, payload.latitude), srid=4326)
 
     observation = Observation(
@@ -81,33 +138,26 @@ def create_observation(
         notes=payload.notes,
         is_hidden=False,
         is_alert=payload.is_alert,
+        idempotency_key=payload.idempotency_key,
     )
-    db.add(observation)
-    db.commit()
+
+    try:
+        db.add(observation)
+        db.commit()
+    except IntegrityError:
+        # Dos envíos con la misma llave llegaron casi al mismo tiempo: el índice
+        # único dejó pasar solo uno. Se devuelve el que ganó.
+        db.rollback()
+        existing = None
+        if payload.idempotency_key:
+            existing = _find_by_idempotency_key(db, current_user.id, payload.idempotency_key)
+        if existing is None:
+            raise  # fue otro error de integridad: no lo escondemos
+        response.status_code = 200
+        return _observation_out(db, existing)
+
     db.refresh(observation)
-
-    species_name = None
-    if observation.species_id:
-        species = db.query(Species).filter(Species.id == observation.species_id).first()
-        species_name = species.common_name if species else None
-
-    return ObservationOut(
-        id=observation.id,
-        species_common_name=species_name,
-        category=observation.category,
-        observed_at=observation.observed_at,
-        latitude=payload.latitude,
-        longitude=payload.longitude,
-        location_name=observation.location_name,
-        individual_count=observation.individual_count,
-        behavior=observation.behavior,
-        confidence_level=observation.confidence_level,
-        is_alert=observation.is_alert,
-        is_verified=observation.is_verified,
-        notes=observation.notes,
-        species_id=observation.species_id,
-        is_hidden=observation.is_hidden,
-    )
+    return _observation_out(db, observation)
 
 @router.get("/mine", response_model=list[ObservationOut])
 def list_my_observations(

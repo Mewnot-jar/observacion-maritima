@@ -83,7 +83,7 @@ export function Sidebar() {
         <span className="text-sun">
           <PlusIcon />
         </span>
-        Reportar avistamiento
+        ¿Viste algo?
       </button>
 
       <div className="flex-1" />

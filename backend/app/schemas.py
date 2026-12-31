@@ -47,6 +47,7 @@ class ObservationCreate(BaseModel):
     conditions: Optional[dict] = None
     notes: Optional[str] = None
     is_alert: bool = False
+    idempotency_key: Optional[uuid.UUID] = None
 
 class ObservationUpdate(BaseModel):
     species_id: Optional[uuid.UUID] = None

@@ -53,7 +53,8 @@ class Observation(Base):
     is_alert = Column(Boolean, nullable=False, default=False)
     is_hidden = Column(Boolean, nullable=False, default=False)
     is_verified = Column(Boolean, nullable=False, default=False)
-
+    # Llave que manda el frontend para no duplicar un avistamiento si el envío se repite
+    idempotency_key = Column(UUID(as_uuid=True))
     created_at = Column(DateTime(timezone=True), server_default=func.now())
 
 
