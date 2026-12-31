@@ -10,9 +10,11 @@ import { StepPhoto } from "@/components/wizard/StepPhoto";
 import { StepCategory } from "@/components/wizard/StepCategory";
 import { StepWhereWhen } from "@/components/wizard/StepWhereWhen";
 import { PhotoHero, PhotoPanel } from "@/components/wizard/PhotoHeader";
+import { PublishedScreen } from "@/components/wizard/PublishedScreen";
 import { CATEGORY_LABELS } from "@/lib/labels";
 import { createClient } from "@/lib/supabase/client";
 import { newDraft, type Draft, type PhotoItem } from "@/lib/observation-draft";
+
 
 const TOTAL_STEPS = 3;
 
@@ -33,6 +35,8 @@ export function ObservationWizard() {
   const submittingRef = useRef(false);
   // Fotos que ya se subieron: si hay que reintentar, no se suben otra vez
   const uploadedRef = useRef<Set<string>>(new Set());
+  // Cuando se publica sin fallas, guarda el id y se muestra la pantalla de "publicado"
+  const [published, setPublished] = useState<{ id: string } | null>(null);
 
   function setPhotos(updater: (prev: PhotoItem[]) => PhotoItem[]) {
     setDraft((d) => ({ ...d, photos: updater(d.photos) }));
@@ -141,12 +145,18 @@ export function ObservationWizard() {
       }
     }
 
-    // Si alguna foto falló, se lleva al detalle para avisar; si no, al inicio.
+    // Si alguna foto falló, se lleva al detalle para avisar.
     // El bloqueo se mantiene hasta salir de la pantalla.
-    router.push(
-      failedPhotos > 0 ? `/observaciones/${id}?fotos_fallidas=${failedPhotos}` : "/",
-    );
-    router.refresh();
+    if (failedPhotos > 0) {
+      router.push(`/observaciones/${id}?fotos_fallidas=${failedPhotos}`);
+      router.refresh();
+      return;
+    }
+
+    // Sin fallas: pantalla de "Avistamiento publicado".
+    // submittingRef queda en true a propósito: ya no se puede publicar otra vez desde aquí.
+    setPublished({ id });
+    setSubmitting(false);
   }
 
   const hasPhoto = draft.photos.length > 0;
@@ -158,7 +168,22 @@ export function ObservationWizard() {
     (step === 1 && processingPhotos) ||
     (step === 2 && !draft.category) || // la categoría es obligatoria
     (step === TOTAL_STEPS && (!draft.position || submitting)); // sin ubicación no se publica
-
+  // Ya publicado: confirmación, con accesos para completar el avistamiento
+  if (published) {
+    return (
+      <PublishedScreen
+        observationId={published.id}
+        photoUrl={draft.photos[0]?.url ?? null}
+        categoryLabel={categoryLabel}
+        placeName={draft.locationName.trim()}
+        isAlert={draft.isAlert}
+        onGoToFeed={() => {
+          router.push("/");
+          router.refresh(); // para que el feed traiga el avistamiento nuevo
+        }}
+      />
+    );
+  }
   return (
     <>
       <div className="flex min-h-dvh flex-col bg-surface" inert={submitting}>
