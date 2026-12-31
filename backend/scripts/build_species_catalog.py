@@ -145,7 +145,10 @@ def procesar(categoria, nombre_lista, comun_lista):
     if inat is None and worms and worms["valido"].lower() != nombre_lista.lower():
         inat = buscar_inat(worms["valido"])
 
-    if worms:
+    # Para las aves, WoRMS suele ir atrasado en nombres científicos (por ejemplo
+    # Puffinus griseus en vez de Ardenna grisea): si iNaturalist las tiene, manda iNaturalist.
+    usar_worms = worms and not (categoria == "ave" and inat)
+    if usar_worms:
         source, source_id, cientifico = "worms", str(worms["aphia_id"]), worms["valido"]
         if worms["estado"] != "accepted":
             avisos.append(f"WoRMS: '{nombre_lista}' no es el nombre aceptado; se usa {cientifico}")
@@ -154,7 +157,7 @@ def procesar(categoria, nombre_lista, comun_lista):
             avisos.append(f"La clase {worms['clase']} no calza con la categoría {categoria}")
     elif inat:
         source, source_id, cientifico = "inaturalist", str(inat["id"]), inat["nombre"]
-        avisos.append("No está en WoRMS; el nombre científico viene de iNaturalist")
+        avisos.append("El nombre científico viene de iNaturalist")
     else:
         return None, ["No se encontró en WoRMS ni en iNaturalist"]
 

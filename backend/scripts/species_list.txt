@@ -77,7 +77,8 @@ pez | Isurus oxyrinchus | Marrajo
 pez | Mola mola | Pez luna
 
 # --- Invertebrados ---
-invertebrado | Cancer setosus | Jaiba marmola
+invertebrado | Metacarcinus edwardsii | Jaiba marmola
+invertebrado | Romaleon setosum | Jaiba peluda
 invertebrado | Pyura chilensis | Piure
 invertebrado | Concholepas concholepas | Loco
 invertebrado | Fissurella latimarginata | Lapa negra
