@@ -68,8 +68,7 @@ class SpeciesOut(BaseModel):
     common_name: str
     scientific_name: Optional[str] = None
     category: str
-
-    model_config = ConfigDict(from_attributes=True)
+    aliases: list[str] = []
 
 class ObservationModeration(BaseModel):
     is_hidden: Optional[bool] = None
