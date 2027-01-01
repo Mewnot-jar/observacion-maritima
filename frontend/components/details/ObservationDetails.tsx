@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, type ReactNode } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import Link from "next/link";
 import { CategoryIcon } from "@/components/CategoryIcon";
 import { CheckIcon, ClockIcon, PinIcon } from "@/components/Icons";
@@ -9,6 +9,7 @@ import { AlertSwitch } from "@/components/details/AlertSwitch";
 import { AnswerSheet } from "@/components/details/AnswerSheet";
 import { DetailRow } from "@/components/details/DetailRow";
 import { PlaceForm } from "@/components/details/PlaceForm";
+import { SpeciesPicker } from "@/components/details/SpeciesPicker";
 import { SpeciesSheet } from "@/components/details/SpeciesSheet";
 import { useAuth } from "@/lib/auth-context";
 import type { Observation } from "@/lib/api";
@@ -26,6 +27,7 @@ import {
 } from "@/lib/observation-patch";
 import { getKind } from "@/lib/sighting";
 import type { Species } from "@/lib/species";
+import { useIsDesktop } from "@/lib/use-is-desktop";
 
 type SheetName =
   | "species"
@@ -36,6 +38,9 @@ type SheetName =
   | "place"
   | "when"
   | null;
+
+// Las respuestas que van en una hoja común (la especie tiene la suya)
+type AnswerName = Exclude<SheetName, null | "species">;
 
 // Valores de "?abrir=" en la dirección -> hoja que se abre al entrar a la ficha
 const SHEET_FROM_URL = new Map<string, SheetName>([
@@ -67,6 +72,19 @@ export function ObservationDetails({
   const [status, setStatus] = useState<Status>({ kind: "idle" });
 
   const closeSheet = () => setSheet(null);
+
+  // En celular la respuesta se abre en una hoja; en computador, dentro de la fila
+  const isDesktop = useIsDesktop();
+
+  // En computador, Escape cierra la fila abierta (las hojas de celular ya lo hacen solas)
+  useEffect(() => {
+    if (!isDesktop || sheet === null) return;
+    function alTeclear(e: KeyboardEvent) {
+      if (e.key === "Escape") setSheet(null);
+    }
+    window.addEventListener("keydown", alTeclear);
+    return () => window.removeEventListener("keydown", alTeclear);
+  }, [isDesktop, sheet]);
 
   // Guarda un cambio. "shown" es lo que se ve al tiro en pantalla; si el servidor
   // lo rechaza, se deshace y aparece "Reintentar".
@@ -227,206 +245,46 @@ export function ObservationDetails({
     minute: "2-digit",
   });
 
-  return (
-    <div className="flex flex-1 flex-col">
-      <div className="flex flex-1 flex-col gap-4 px-5 pb-6 pt-3 lg:px-0">
-        {/* Resumen: cómo se ve el avistamiento en el feed */}
-        <div className="overflow-hidden rounded-2xl border border-ink bg-white">
-          {photoUrl && (
-            // eslint-disable-next-line @next/next/no-img-element
-            <img
-              src={photoUrl}
-              alt="Foto del avistamiento"
-              className="h-[120px] w-full object-cover"
-            />
-          )}
-          <div className="flex items-center gap-3 px-3.5 py-2.5">
-            <SightingSymbol kind={getKind(obs)} size={30} />
-            <div className="min-w-0 flex-1">
-              <p className="truncate text-[15px] font-semibold text-ink">
-                {obs.species_common_name ?? "Sin identificar"}
-              </p>
-              {obs.species_scientific_name && (
-                <p className="truncate font-latin text-xs italic text-muted">
-                  {obs.species_scientific_name}
-                </p>
-              )}
-              {subtitle && (
-                <p className="truncate text-[13px] text-muted">{subtitle}</p>
-              )}
-            </div>
-            <span className="flex-shrink-0 text-xs text-muted">
-              {timeAgo(obs.observed_at)}
-            </span>
-          </div>
-        </div>
-
-        <section className="flex flex-col">
-          <div className="flex items-start justify-between gap-2">
-            <div className="flex flex-col gap-0.5">
-              <h2 className="font-display text-xl font-bold tracking-tight text-ink">
-                {answered === 4 ? "Lo que sabes" : "Suma lo que sepas"}
-              </h2>
-              {answered < 4 && (
-                <p className="text-[13px] leading-4 text-muted">
-                  Ya está en el feed. Se guarda al elegir.
-                </p>
-              )}
-            </div>
-            <span className="flex-shrink-0 rounded-full border border-ink px-2.5 py-1 text-xs font-semibold text-ink">
-              {answered} de 4
-            </span>
-          </div>
-
-          <ul className="mt-2 border-t border-hairline">
-            <DetailRow
-              title="Especie"
-              hint="Si sabes cuál es"
-              value={obs.species_common_name}
-              onClick={() => setSheet("species")}
-            />
-            <DetailRow
-              title="Cantidad de individuos"
-              hint="1, 2-5, 6-20 o más de 20"
-              value={
-                obs.individual_count
-                  ? (COUNT_LABELS[obs.individual_count] ?? obs.individual_count)
-                  : null
-              }
-              onClick={() => setSheet("count")}
-            />
-            <DetailRow
-              title="Qué tan seguro estás"
-              hint="Primero elige la especie"
-              value={
-                hasSpecies
-                  ? (CONFIDENCE_LABELS[obs.confidence_level] ??
-                    obs.confidence_level)
-                  : null
-              }
-              disabled={!hasSpecies}
-              onClick={() => setSheet("confidence")}
-            />
-            <DetailRow
-              title="Comportamiento y notas"
-              hint="Qué estaba haciendo el animal"
-              value={notesText || null}
-              onClick={() => setSheet("notes")}
-            />
+  // Contenido de cada respuesta. Se escribe una sola vez: en celular va dentro de una
+  // hoja y en computador dentro de la fila.
+  const answers: { name: AnswerName; title: string; content: ReactNode }[] = [
+    {
+      name: "count",
+      title: "Cantidad de individuos",
+      content: (
+        <>
+          <ul>
+            {Object.entries(COUNT_LABELS).map(([value, label]) => (
+              <li key={value} className="border-b border-hairline last:border-b-0">
+                <OptionButton
+                  label={label}
+                  active={obs.individual_count === value}
+                  onClick={() => chooseCount(value)}
+                />
+              </li>
+            ))}
           </ul>
-        </section>
-
-        <section className="flex flex-col">
-          <h2 className="font-display text-xl font-bold tracking-tight text-ink">
-            Datos del avistamiento
-          </h2>
-
-          <ul className="mt-2 border-t border-hairline">
-            <DetailRow
-              title="Categoría"
-              hint=""
-              value={categoryLabel ?? "Sin categoría"}
-              icon={
-                <CategoryIcon category={obs.category ?? "otro"} size={20} />
-              }
-              onClick={() => setSheet("category")}
-            />
-            <DetailRow
-              title="Lugar"
-              hint=""
-              value={obs.location_name ?? "Marcado en el mapa"}
-              icon={<PinIcon size={20} />}
-              onClick={() => setSheet("place")}
-            />
-            <DetailRow
-              title="Fecha y hora"
-              hint=""
-              value={whenText}
-              icon={<ClockIcon size={20} />}
-              onClick={() => setSheet("when")}
-            />
-          </ul>
-
-          <div className="mt-4">
-            <AlertSwitch checked={obs.is_alert} onChange={toggleAlert} />
-          </div>
-        </section>
-
-        {/* Estado del guardado */}
-        <div aria-live="polite" className="min-h-5 text-[13px] text-muted">
-          {status.kind === "saving" && "Guardando…"}
-          {status.kind === "saved" &&
-            (status.note ? `Guardado. ${status.note}` : "Guardado")}
-          {status.kind === "error" && (
-            <span className="text-ink">
-              No se pudo guardar.{" "}
+          {obs.individual_count !== null && (
+            <div className="border-t border-hairline p-4">
               <button
                 type="button"
-                onClick={status.retry}
-                className="font-semibold underline"
+                onClick={() => chooseCount(null)}
+                className="h-12 w-full rounded-[10px] border border-ink text-[15px] font-semibold text-ink"
               >
-                Reintentar
+                Quitar respuesta
               </button>
-            </span>
+            </div>
           )}
-        </div>
-      </div>
-
-      {/* Botón pegado abajo */}
-      <div className="sticky bottom-0 border-t border-hairline bg-surface px-5 pb-5 pt-3 lg:border-0 lg:px-0 lg:pb-8">
-        <Link
-          href={`/observaciones/${obs.id}`}
-          className="flex h-[52px] items-center justify-center rounded-xl bg-ink text-base font-semibold text-surface"
-        >
-          Listo
-        </Link>
-      </div>
-
-      <SpeciesSheet
-        open={sheet === "species"}
-        onClose={closeSheet}
-        category={obs.category}
-        selected={selectedSpecies}
-        onSelect={chooseSpecies}
-      />
-
-      <AnswerSheet
-        open={sheet === "count"}
-        title="Cantidad de individuos"
-        onClose={closeSheet}
-      >
-        <ul>
-          {Object.entries(COUNT_LABELS).map(([value, label]) => (
-            <li key={value} className="border-b border-hairline">
-              <OptionButton
-                label={label}
-                active={obs.individual_count === value}
-                onClick={() => chooseCount(value)}
-              />
-            </li>
-          ))}
-        </ul>
-        {obs.individual_count !== null && (
-          <div className="p-4">
-            <button
-              type="button"
-              onClick={() => chooseCount(null)}
-              className="h-12 w-full rounded-[10px] border border-ink text-[15px] font-semibold text-ink"
-            >
-              Quitar respuesta
-            </button>
-          </div>
-        )}
-      </AnswerSheet>
-
-      <AnswerSheet
-        open={sheet === "confidence"}
-        title="Qué tan seguro estás"
-        onClose={closeSheet}
-      >
+        </>
+      ),
+    },
+    {
+      name: "confidence",
+      title: "Qué tan seguro estás",
+      content: (
         <ul>
           {Object.entries(CONFIDENCE_LABELS).map(([value, label]) => (
-            <li key={value} className="border-b border-hairline">
+            <li key={value} className="border-b border-hairline last:border-b-0">
               <OptionButton
                 label={label}
                 hint={CONFIDENCE_HINTS[value]}
@@ -436,59 +294,279 @@ export function ObservationDetails({
             </li>
           ))}
         </ul>
-      </AnswerSheet>
-
-      <AnswerSheet
-        open={sheet === "notes"}
-        title="Comportamiento y notas"
-        onClose={closeSheet}
-      >
+      ),
+    },
+    {
+      name: "notes",
+      title: "Comportamiento y notas",
+      content: (
         <NotesForm
           behavior={obs.behavior}
           notes={obs.notes}
           onSave={saveNotes}
         />
-      </AnswerSheet>
-
-      <AnswerSheet
-        open={sheet === "category"}
-        title="Categoría"
-        onClose={closeSheet}
-      >
-        {obs.species_id && (
-          <p className="border-b border-hairline px-4 py-3 text-[13px] leading-4 text-muted">
-            Si cambias la categoría, se quita la especie elegida.
-          </p>
-        )}
-        <ul>
-          {Object.entries(CATEGORY_LABELS).map(([value, label]) => (
-            <li key={value} className="border-b border-hairline">
-              <OptionButton
-                label={label}
-                icon={<CategoryIcon category={value} size={22} />}
-                active={obs.category === value}
-                onClick={() => chooseCategory(value)}
-              />
-            </li>
-          ))}
-        </ul>
-      </AnswerSheet>
-
-      <AnswerSheet open={sheet === "place"} title="Lugar" onClose={closeSheet}>
+      ),
+    },
+    {
+      name: "category",
+      title: "Categoría",
+      content: (
+        <>
+          {obs.species_id && (
+            <p className="border-b border-hairline px-4 py-3 text-[13px] leading-4 text-muted">
+              Si cambias la categoría, se quita la especie elegida.
+            </p>
+          )}
+          <ul>
+            {Object.entries(CATEGORY_LABELS).map(([value, label]) => (
+              <li key={value} className="border-b border-hairline last:border-b-0">
+                <OptionButton
+                  label={label}
+                  icon={<CategoryIcon category={value} size={22} />}
+                  active={obs.category === value}
+                  onClick={() => chooseCategory(value)}
+                />
+              </li>
+            ))}
+          </ul>
+        </>
+      ),
+    },
+    {
+      name: "place",
+      title: "Lugar",
+      content: (
         <PlaceForm
           position={{ lat: obs.latitude, lng: obs.longitude }}
           locationName={obs.location_name}
           onSave={savePlace}
         />
-      </AnswerSheet>
+      ),
+    },
+    {
+      name: "when",
+      title: "Fecha y hora",
+      content: <WhenForm observedAt={obs.observed_at} onSave={saveWhen} />,
+    },
+  ];
 
-      <AnswerSheet
-        open={sheet === "when"}
-        title="Fecha y hora"
-        onClose={closeSheet}
-      >
-        <WhenForm observedAt={obs.observed_at} onSave={saveWhen} />
-      </AnswerSheet>
+  // Buscador de especies dentro de la fila (computador). Se enfoca solo: hay teclado físico.
+  const speciesPanel = (
+    <div className="flex max-h-[460px] flex-col">
+      <SpeciesPicker
+        category={obs.category}
+        selected={selectedSpecies}
+        autoFocus
+        onSelect={(species) => {
+          chooseSpecies(species);
+          closeSheet();
+        }}
+      />
+    </div>
+  );
+
+  // Lo que necesita cada fila para abrir su respuesta: en celular abre la hoja;
+  // en computador abre o cierra la fila.
+  function rowProps(name: Exclude<SheetName, null>) {
+    const expanded = isDesktop ? sheet === name : undefined;
+    const panel =
+      name === "species"
+        ? speciesPanel
+        : answers.find((a) => a.name === name)?.content;
+    return {
+      expanded,
+      panel: expanded ? panel : undefined,
+      onClick: () => setSheet(isDesktop && sheet === name ? null : name),
+    };
+  }
+
+  return (
+    <div className="flex flex-1 flex-col">
+      {/* Celular: una columna (resumen, respuestas, datos). Computador: dos columnas,
+          con el resumen y los datos a la izquierda y las respuestas a la derecha. */}
+      <div className="flex flex-1 flex-col gap-4 px-5 pb-6 pt-3 lg:flex-row lg:items-start lg:gap-12 lg:px-0 lg:pt-7">
+        <div className="contents lg:flex lg:w-[420px] lg:flex-shrink-0 lg:flex-col lg:gap-4">
+          {/* Resumen: cómo se ve el avistamiento en el feed */}
+          <div className="order-1 overflow-hidden rounded-2xl border border-ink bg-white">
+            {photoUrl && (
+              // eslint-disable-next-line @next/next/no-img-element
+              <img
+                src={photoUrl}
+                alt="Foto del avistamiento"
+                className="h-[120px] w-full object-cover lg:h-[200px]"
+              />
+            )}
+            <div className="flex items-center gap-3 px-3.5 py-2.5">
+              <SightingSymbol kind={getKind(obs)} size={30} />
+              <div className="min-w-0 flex-1">
+                <p className="truncate text-[15px] font-semibold text-ink">
+                  {obs.species_common_name ?? "Sin identificar"}
+                </p>
+                {obs.species_scientific_name && (
+                  <p className="truncate font-latin text-xs italic text-muted">
+                    {obs.species_scientific_name}
+                  </p>
+                )}
+                {subtitle && (
+                  <p className="truncate text-[13px] text-muted">{subtitle}</p>
+                )}
+              </div>
+              <span className="flex-shrink-0 text-xs text-muted">
+                {timeAgo(obs.observed_at)}
+              </span>
+            </div>
+          </div>
+
+          <section className="order-3 flex flex-col">
+            <h2 className="font-display text-xl font-bold tracking-tight text-ink">
+              Datos del avistamiento
+            </h2>
+
+            <ul className="mt-2 border-t border-hairline">
+              <DetailRow
+                title="Categoría"
+                hint=""
+                value={categoryLabel ?? "Sin categoría"}
+                icon={
+                  <CategoryIcon category={obs.category ?? "otro"} size={20} />
+                }
+                {...rowProps("category")}
+              />
+              <DetailRow
+                title="Lugar"
+                hint=""
+                value={obs.location_name ?? "Marcado en el mapa"}
+                icon={<PinIcon size={20} />}
+                {...rowProps("place")}
+              />
+              <DetailRow
+                title="Fecha y hora"
+                hint=""
+                value={whenText}
+                icon={<ClockIcon size={20} />}
+                {...rowProps("when")}
+              />
+            </ul>
+
+            <div className="mt-4">
+              <AlertSwitch checked={obs.is_alert} onChange={toggleAlert} />
+            </div>
+          </section>
+
+          {/* Estado del guardado */}
+          <div
+            aria-live="polite"
+            className="order-4 min-h-5 text-[13px] text-muted"
+          >
+            {status.kind === "saving" && "Guardando…"}
+            {status.kind === "saved" &&
+              (status.note ? `Guardado. ${status.note}` : "Guardado")}
+            {status.kind === "error" && (
+              <span className="text-ink">
+                No se pudo guardar.{" "}
+                <button
+                  type="button"
+                  onClick={status.retry}
+                  className="font-semibold underline"
+                >
+                  Reintentar
+                </button>
+              </span>
+            )}
+          </div>
+        </div>
+
+        <div className="contents lg:flex lg:min-w-0 lg:flex-1 lg:flex-col lg:gap-4">
+          <section className="order-2 flex flex-col">
+            <div className="flex items-start justify-between gap-2">
+              <div className="flex flex-col gap-0.5">
+                <h2 className="font-display text-xl font-bold tracking-tight text-ink">
+                  {answered === 4 ? "Lo que sabes" : "Suma lo que sepas"}
+                </h2>
+                {answered < 4 && (
+                  <p className="text-[13px] leading-4 text-muted">
+                    Ya está en el feed. Se guarda al elegir.
+                  </p>
+                )}
+              </div>
+              <span className="flex-shrink-0 rounded-full border border-ink px-2.5 py-1 text-xs font-semibold text-ink">
+                {answered} de 4
+              </span>
+            </div>
+
+            <ul className="mt-2 border-t border-hairline">
+              <DetailRow
+                title="Especie"
+                hint="Si sabes cuál es"
+                value={obs.species_common_name}
+                {...rowProps("species")}
+              />
+              <DetailRow
+                title="Cantidad de individuos"
+                hint="1, 2-5, 6-20 o más de 20"
+                value={
+                  obs.individual_count
+                    ? (COUNT_LABELS[obs.individual_count] ??
+                      obs.individual_count)
+                    : null
+                }
+                {...rowProps("count")}
+              />
+              <DetailRow
+                title="Qué tan seguro estás"
+                hint="Primero elige la especie"
+                value={
+                  hasSpecies
+                    ? (CONFIDENCE_LABELS[obs.confidence_level] ??
+                      obs.confidence_level)
+                    : null
+                }
+                disabled={!hasSpecies}
+                {...rowProps("confidence")}
+              />
+              <DetailRow
+                title="Comportamiento y notas"
+                hint="Qué estaba haciendo el animal"
+                value={notesText || null}
+                {...rowProps("notes")}
+              />
+            </ul>
+          </section>
+        </div>
+      </div>
+
+      {/* Botón pegado abajo en celular; en computador va al final de la página, a la derecha */}
+      <div className="sticky bottom-0 border-t border-hairline bg-surface px-5 pb-5 pt-3 lg:static lg:flex lg:justify-end lg:border-0 lg:px-0 lg:pb-8">
+        <Link
+          href={`/observaciones/${obs.id}`}
+          className="flex h-[52px] items-center justify-center rounded-xl bg-ink text-base font-semibold text-surface lg:w-[200px]"
+        >
+          Listo
+        </Link>
+      </div>
+
+      {/* Celular: las respuestas suben como hojas */}
+      {!isDesktop && (
+        <>
+          <SpeciesSheet
+            open={sheet === "species"}
+            onClose={closeSheet}
+            category={obs.category}
+            selected={selectedSpecies}
+            onSelect={chooseSpecies}
+          />
+          {answers.map((a) => (
+            <AnswerSheet
+              key={a.name}
+              open={sheet === a.name}
+              title={a.title}
+              onClose={closeSheet}
+            >
+              {a.content}
+            </AnswerSheet>
+          ))}
+        </>
+      )}
     </div>
   );
 }

@@ -1,13 +1,16 @@
 import type { ReactNode } from "react";
 import { CheckIcon } from "@/components/Icons";
 
-// Una fila de la ficha: título, su respuesta (o una pista si falta) y "Agregar" o "Cambiar"
+// Una fila de la ficha: título, su respuesta (o una pista si falta) y "Agregar" o "Cambiar".
+// En computador la respuesta se abre dentro de la fila (panel) y el botón pasa a "Cerrar".
 export function DetailRow({
   title,
   hint,
   value,
   icon,
   disabled = false,
+  expanded,
+  panel,
   onClick,
 }: {
   title: string;
@@ -15,15 +18,19 @@ export function DetailRow({
   value: string | null; // null = sin responder
   icon?: ReactNode; // si se da, reemplaza al check (filas de datos, que siempre tienen valor)
   disabled?: boolean; // la fila depende de otra respuesta
+  expanded?: boolean; // solo en computador: la fila está abierta
+  panel?: ReactNode; // contenido que se muestra bajo la fila mientras está abierta
   onClick: () => void;
 }) {
   const answered = value !== null;
+  const action = expanded ? "Cerrar" : answered ? "Cambiar" : "Agregar";
   return (
     <li className="border-b border-hairline">
       <button
         type="button"
         onClick={onClick}
         disabled={disabled}
+        aria-expanded={expanded}
         className="flex min-h-14 w-full items-center gap-3 py-2 text-left disabled:opacity-50"
       >
         {/* Check si ya se respondió; círculo vacío si falta */}
@@ -47,10 +54,15 @@ export function DetailRow({
         </span>
         {!disabled && (
           <span className="flex-shrink-0 text-sm font-semibold text-ink underline">
-            {answered ? "Cambiar" : "Agregar"}
+            {action}
           </span>
         )}
       </button>
+      {expanded && panel && (
+        <div className="mb-3 overflow-hidden rounded-xl border border-hairline bg-white">
+          {panel}
+        </div>
+      )}
     </li>
   );
 }

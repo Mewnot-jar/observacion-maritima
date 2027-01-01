@@ -96,7 +96,7 @@ export default function EditarObservacionPage({
   }
 
   return (
-    <div className="mx-auto flex min-h-screen max-w-md flex-col bg-surface lg:max-w-xl">
+    <div className="mx-auto flex min-h-screen max-w-md flex-col bg-surface lg:max-w-[960px]">
       {/* Barra superior: volver al perfil y título centrado */}
       <header className="flex min-h-[56px] items-center border-b border-hairline px-2 lg:border-0 lg:px-0">
         <Link
