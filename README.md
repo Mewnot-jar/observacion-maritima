@@ -12,7 +12,8 @@ Plataforma web de avistamientos de fauna marina y costera en Iquique, Chile. Cua
 - **Feed y mapa** de avistamientos recientes, con filtros por categoría (aves, mamíferos marinos, peces).
 - **Detalle** de cada observación con galería de fotos y estado: verificada, identificación dudosa o alerta.
 - **Alertas** para animales varados, heridos o muertos.
-- **Reportar** un avistamiento: categoría, especie (con autocompletado), fotos, ubicación en el mapa y nivel de confianza. Se puede editar o borrar lo propio.
+- **Reportar** un avistamiento en tres pasos (foto, categoría, dónde y cuándo). Después se puede sumar lo que se sepa desde la ficha de detalles: especie del catálogo, cantidad de individuos, qué tan seguro se está, comportamiento y notas. Cada dato se guarda al elegirlo. Se puede editar o borrar lo propio.
+- **Catálogo de especies** de la costa de Iquique, con búsqueda por nombre común, científico o alias, sin importar tildes ni mayúsculas.
 - **Cuentas:** crear cuenta con confirmación por correo, iniciar sesión, recuperar la contraseña y ver el perfil con las observaciones propias.
 - **Moderación:** las cuentas con rol de moderador pueden verificar o ocultar publicaciones.
 - **App instalable** en el celular (manifest) y vista previa al compartir el enlace.
@@ -31,19 +32,21 @@ Plataforma web de avistamientos de fauna marina y costera en Iquique, Chile. Cua
 ## Estructura
 
 ```
+```
 observacion-maritima/
 ├── backend/             API en FastAPI
-│   └── app/
-│       ├── main.py      aplicación, CORS y /health
-│       ├── config.py    variables de entorno
-│       ├── auth.py      validación del token de Supabase y rol de moderador
-│       ├── models.py    tablas (SQLAlchemy)
-│       ├── schemas.py   formas de entrada y salida de la API
-│       ├── storage.py   fotos en Supabase Storage
-│       └── routers/     observations.py, species.py
+│   ├── app/
+│   │   ├── main.py      aplicación, CORS y /health
+│   │   ├── config.py    variables de entorno
+│   │   ├── auth.py      validación del token de Supabase y rol de moderador
+│   │   ├── models.py    tablas (SQLAlchemy)
+│   │   ├── schemas.py   formas de entrada y salida de la API
+│   │   ├── storage.py   fotos en Supabase Storage
+│   │   └── routers/     observations.py, species.py
+│   └── scripts/         armado del catálogo de especies (ver "Catálogo de especies")
 ├── frontend/            app en Next.js
-│   ├── app/             pantallas (feed, mapa, alertas, nueva, perfil, detalle, restablecer)
-│   ├── components/      componentes de interfaz
+│   ├── app/             pantallas (feed, mapa, alertas, nueva, perfil, detalle, editar, restablecer)
+│   ├── components/      componentes de interfaz (wizard/ para reportar, details/ para la ficha)
 │   ├── lib/             cliente de la API, Supabase y utilidades
 │   └── public/          logos e íconos
 ├── supabase/
@@ -52,23 +55,40 @@ observacion-maritima/
 ├── .github/workflows/   revisión automática (CI)
 └── docker-compose.yml   backend y frontend en local
 ```
+```
 
 ## API
 
 | Método | Ruta | Para qué |
 | --- | --- | --- |
-| GET | `/observations` | listar observaciones |
-| POST | `/observations` | crear una observación (requiere sesión) |
-| GET | `/observations/mine` | las observaciones propias |
-| GET | `/observations/{id}` | detalle |
-| PATCH | `/observations/{id}` | editar |
-| DELETE | `/observations/{id}` | borrar |
-| POST | `/observations/{id}/media` | subir una foto |
-| PATCH | `/observations/{id}/moderation` | verificar u ocultar (solo moderadores) |
-| GET | `/species` | catálogo de especies |
+| GET | `/api/observations` | listar observaciones |
+| POST | `/api/observations` | crear una observación (requiere sesión). Acepta `idempotency_key`: si esa persona ya creó una con la misma clave, devuelve la existente (200) en vez de duplicarla (201 la primera vez) |
+| GET | `/api/observations/mine` | las observaciones propias |
+| GET | `/api/observations/{id}` | detalle |
+| PATCH | `/api/observations/{id}` | editar; acepta cambios parciales (la ficha guarda campo por campo) |
+| DELETE | `/api/observations/{id}` | borrar |
+| POST | `/api/observations/{id}/media` | subir una foto |
+| PATCH | `/api/observations/{id}/moderation` | verificar u ocultar (solo moderadores) |
+| GET | `/api/species` | catálogo de especies. Parámetros: `q` (nombre común, científico o alias, sin tildes) y `category` |
 | GET/HEAD | `/health` | comprobar que el servidor responde |
 
 En local, la documentación interactiva está en http://localhost:8000/docs. En producción se oculta.
+
+## Catálogo de especies
+
+El catálogo vive en la tabla `species` y se carga con las migraciones. Cada especie guarda de dónde viene su nombre (`source`, `source_id`) y sus alias. Los nombres científicos de animales marinos vienen de [WoRMS](https://www.marinespecies.org) y los de aves, junto con los nombres comunes en español, de [iNaturalist](https://www.inaturalist.org). Los nombres comunes se revisan a mano.
+
+Para ampliar o corregir el catálogo (desde la raíz, fuera de Docker; los scripts solo usan la librería estándar de Python):
+
+1. Editar `backend/scripts/species_list.txt`: una especie por línea, con el formato `categoria | nombre científico | común sugerido`.
+2. Correr `python3 backend/scripts/build_species_catalog.py`. Consulta las dos fuentes y escribe `backend/scripts/species_catalog.csv` con avisos para revisar. Con `--limite 5` hace una prueba rápida.
+3. Revisar el CSV a mano.
+4. Crear la migración y llenarla con el script:
+
+   ```bash
+   npx supabase migration new seed_species_catalog
+   python3 backend/scripts/make_species_migration.py supabase/migrations/<archivo>.sql
+   ```
 
 ## Puesta en marcha local
 
@@ -158,7 +178,7 @@ La revisión automática (`.github/workflows/revision.yml`) corre en cada pull r
 - Se trabaja en la rama `dev`.
 - Los cambios llegan a `main` con un pull request (`dev` a `main`, método *Merge*). `main` está protegida: no admite push directo.
 - Al fusionar, Vercel despliega el frontend y Render despliega el backend.
-- Los cambios en `supabase/migrations/` se aplican a la base de producción por separado.
+- Los cambios en `supabase/migrations/` se aplican a la base de producción por separado, y **antes** de fusionar el pull request que los necesita: el backend nuevo los usa desde que Render lo despliega.
 
 ## Despliegue
 
@@ -173,3 +193,8 @@ Variables del backend en Render: las de la tabla anterior, con `ENVIRONMENT=prod
 ## Créditos
 
 Mapa base © [OpenStreetMap](https://www.openstreetmap.org/copyright) contributors.
+
+Catálogo de especies (consultado en diciembre de 2026):
+
+- Nombres científicos de animales marinos: WoRMS Editorial Board (2026). *World Register of Marine Species*. Disponible en https://www.marinespecies.org, VLIZ. doi:10.14284/170. Licencia [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).
+- Nombres científicos de aves y nombres comunes en español: [iNaturalist](https://www.inaturalist.org). No se usan sus fotos.

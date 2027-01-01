@@ -1,15 +1,20 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { use, useEffect, useState } from "react";
 import { useParams, useRouter } from "next/navigation";
 import { useAuth } from "@/lib/auth-context";
-import { ObservationForm } from "@/components/ObservationForm";
+import { ObservationDetails } from "@/components/details/ObservationDetails";
 import type { Observation } from "@/lib/api";
 import Link from "next/link";
 import { BackIcon } from "@/components/Icons";
 import { FormPageSkeleton } from "@/components/FormPageSkeleton";
 
-export default function EditarObservacionPage() {
+export default function EditarObservacionPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ abrir?: string | string[] }>;
+}) {
+  const { abrir } = use(searchParams);
   const router = useRouter();
   const params = useParams<{ id: string }>();
   const { session, loading: authLoading, openLoginModal } = useAuth();
@@ -83,7 +88,7 @@ export default function EditarObservacionPage() {
   if (authLoading || !observation) {
     return (
       <FormPageSkeleton
-        title="Editar observación"
+        title="Detalles del avistamiento"
         backHref="/perfil"
         backLabel="Volver a mi perfil"
       />
@@ -91,7 +96,7 @@ export default function EditarObservacionPage() {
   }
 
   return (
-    <div className="mx-auto flex min-h-screen max-w-md flex-col bg-surface lg:max-w-xl">
+    <div className="mx-auto flex min-h-screen max-w-md flex-col bg-surface lg:max-w-[960px]">
       {/* Barra superior: volver al perfil y título centrado */}
       <header className="flex min-h-[56px] items-center border-b border-hairline px-2 lg:border-0 lg:px-0">
         <Link
@@ -102,14 +107,14 @@ export default function EditarObservacionPage() {
           <BackIcon />
         </Link>
         <h1 className="flex-1 text-center text-[15px] font-semibold text-ink">
-          Editar observación
+          Detalles del avistamiento
         </h1>
         <span className="w-11 flex-shrink-0" aria-hidden="true" />
       </header>
-
-      <div className="px-5 pt-5 lg:px-0 lg:pb-10">
-        <ObservationForm mode="edit" observation={observation} />
-      </div>
+      <ObservationDetails
+        observation={observation}
+        openSheet={typeof abrir === "string" ? abrir : undefined}
+      />
     </div>
   );
 }

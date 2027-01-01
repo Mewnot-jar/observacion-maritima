@@ -5,15 +5,22 @@ import Link from "next/link";
 import { CheckIcon } from "@/components/Icons";
 import { SightingSymbol } from "@/components/SightingSymbol";
 
-// Datos que se pueden sumar después de publicar. Todas llevan a la pantalla de editar.
-const EXTRAS = [
-  { title: "Especie", hint: "Si sabes cuál es" },
-  { title: "Cantidad de individuos", hint: "1, 2-5, 6-20 o más de 20" },
+// Datos que se pueden sumar después de publicar. Cada fila lleva a la ficha con su hoja abierta.
+// "open" es el valor de "?abrir=" en la ficha; null = todavía no se puede responder.
+const EXTRAS: { title: string; hint: string; open: string | null }[] = [
+  { title: "Especie", hint: "Si sabes cuál es", open: "especie" },
   {
-    title: "Qué tan seguro estás",
-    hint: "Segura, bastante segura o no estoy seguro",
+    title: "Cantidad de individuos",
+    hint: "1, 2-5, 6-20 o más de 20",
+    open: "cantidad",
   },
-  { title: "Comportamiento y notas", hint: "Qué estaba haciendo el animal" },
+  // Igual que en la ficha: sin especie elegida, esta fila no se puede responder
+  { title: "Qué tan seguro estás", hint: "Primero elige la especie", open: null },
+  {
+    title: "Comportamiento y notas",
+    hint: "Qué estaba haciendo el animal",
+    open: "notas",
+  },
 ];
 
 // Pantalla que sigue a publicar: confirma y ofrece completar lo que falta
@@ -85,26 +92,37 @@ export function PublishedScreen({
               Ya está en el feed. Con más datos, ayuda a identificarlo.
             </p>
             <ul className="mt-2 flex flex-col">
-              {EXTRAS.map((item) => (
-                <li key={item.title} className="border-b border-hairline">
-                  <Link
-                    href={editHref}
-                    className="flex min-h-14 items-center gap-3 py-2"
-                  >
-                    <span className="flex min-w-0 flex-1 flex-col">
-                      <span className="text-[15px] font-semibold text-ink">
-                        {item.title}
-                      </span>
-                      <span className="text-[13px] leading-4 text-muted">
-                        {item.hint}
-                      </span>
+              {EXTRAS.map((item) => {
+                const text = (
+                  <span className="flex min-w-0 flex-1 flex-col">
+                    <span className="text-[15px] font-semibold text-ink">
+                      {item.title}
                     </span>
-                    <span className="flex-shrink-0 text-sm font-semibold text-ink underline">
-                      Agregar
+                    <span className="text-[13px] leading-4 text-muted">
+                      {item.hint}
                     </span>
-                  </Link>
-                </li>
-              ))}
+                  </span>
+                );
+                return (
+                  <li key={item.title} className="border-b border-hairline">
+                    {item.open ? (
+                      <Link
+                        href={`${editHref}?abrir=${item.open}`}
+                        className="flex min-h-14 items-center gap-3 py-2"
+                      >
+                        {text}
+                        <span className="flex-shrink-0 text-sm font-semibold text-ink underline">
+                          Agregar
+                        </span>
+                      </Link>
+                    ) : (
+                      <div className="flex min-h-14 items-center gap-3 py-2 opacity-50">
+                        {text}
+                      </div>
+                    )}
+                  </li>
+                );
+              })}
             </ul>
           </section>
         </div>
