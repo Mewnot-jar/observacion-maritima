@@ -37,6 +37,13 @@ type SheetName =
   | "when"
   | null;
 
+// Valores de "?abrir=" en la dirección -> hoja que se abre al entrar a la ficha
+const SHEET_FROM_URL = new Map<string, SheetName>([
+  ["especie", "species"],
+  ["cantidad", "count"],
+  ["notas", "notes"],
+]);
+
 // Estado del guardado, que se muestra bajo las filas
 type Status =
   | { kind: "idle" }
@@ -47,12 +54,16 @@ type Status =
 // Ficha de detalles del avistamiento (opción H). Cada respuesta se guarda al elegirla.
 export function ObservationDetails({
   observation,
+  openSheet,
 }: {
   observation: Observation;
+  openSheet?: string; // valor de "?abrir=": abre esa hoja al entrar
 }) {
   const { session } = useAuth();
   const [obs, setObs] = useState(observation);
-  const [sheet, setSheet] = useState<SheetName>(null);
+  const [sheet, setSheet] = useState<SheetName>(
+    SHEET_FROM_URL.get(openSheet ?? "") ?? null,
+  );
   const [status, setStatus] = useState<Status>({ kind: "idle" });
 
   const closeSheet = () => setSheet(null);

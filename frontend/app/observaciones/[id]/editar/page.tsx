@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { use, useEffect, useState } from "react";
 import { useParams, useRouter } from "next/navigation";
 import { useAuth } from "@/lib/auth-context";
 import { ObservationDetails } from "@/components/details/ObservationDetails";
@@ -9,7 +9,12 @@ import Link from "next/link";
 import { BackIcon } from "@/components/Icons";
 import { FormPageSkeleton } from "@/components/FormPageSkeleton";
 
-export default function EditarObservacionPage() {
+export default function EditarObservacionPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ abrir?: string | string[] }>;
+}) {
+  const { abrir } = use(searchParams);
   const router = useRouter();
   const params = useParams<{ id: string }>();
   const { session, loading: authLoading, openLoginModal } = useAuth();
@@ -106,7 +111,10 @@ export default function EditarObservacionPage() {
         </h1>
         <span className="w-11 flex-shrink-0" aria-hidden="true" />
       </header>
-      <ObservationDetails observation={observation} />
+      <ObservationDetails
+        observation={observation}
+        openSheet={typeof abrir === "string" ? abrir : undefined}
+      />
     </div>
   );
 }
