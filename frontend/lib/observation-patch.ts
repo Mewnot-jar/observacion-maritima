@@ -9,6 +9,10 @@ export type ObservationChanges = {
   behavior?: string | null;
   notes?: string | null;
   is_alert?: boolean;
+  observed_at?: string; // fecha y hora en formato ISO
+  latitude?: number;
+  longitude?: number;
+  location_name?: string | null;
 };
 
 // Guarda solo los campos indicados y devuelve el avistamiento actualizado

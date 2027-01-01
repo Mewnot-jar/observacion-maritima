@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import { CheckIcon } from "@/components/Icons";
 
 // Una fila de la ficha: título, su respuesta (o una pista si falta) y "Agregar" o "Cambiar"
@@ -5,12 +6,14 @@ export function DetailRow({
   title,
   hint,
   value,
+  icon,
   disabled = false,
   onClick,
 }: {
   title: string;
   hint: string; // se muestra mientras no hay respuesta
   value: string | null; // null = sin responder
+  icon?: ReactNode; // si se da, reemplaza al check (filas de datos, que siempre tienen valor)
   disabled?: boolean; // la fila depende de otra respuesta
   onClick: () => void;
 }) {
@@ -25,11 +28,12 @@ export function DetailRow({
       >
         {/* Check si ya se respondió; círculo vacío si falta */}
         <span className="flex h-5 w-5 flex-shrink-0 items-center justify-center text-accent">
-          {answered ? (
-            <CheckIcon size={18} />
-          ) : (
-            <span className="h-4 w-4 rounded-full border border-faint" />
-          )}
+          {icon ??
+            (answered ? (
+              <CheckIcon size={18} />
+            ) : (
+              <span className="h-4 w-4 rounded-full border border-faint" />
+            ))}
         </span>
         <span className="flex min-w-0 flex-1 flex-col">
           <span className="text-[15px] font-semibold text-ink">{title}</span>

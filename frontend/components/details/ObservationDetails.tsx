@@ -1,11 +1,14 @@
 "use client";
 
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import Link from "next/link";
-import { CheckIcon } from "@/components/Icons";
+import { CategoryIcon } from "@/components/CategoryIcon";
+import { CheckIcon, ClockIcon, PinIcon } from "@/components/Icons";
 import { SightingSymbol } from "@/components/SightingSymbol";
+import { AlertSwitch } from "@/components/details/AlertSwitch";
 import { AnswerSheet } from "@/components/details/AnswerSheet";
 import { DetailRow } from "@/components/details/DetailRow";
+import { PlaceForm } from "@/components/details/PlaceForm";
 import { SpeciesSheet } from "@/components/details/SpeciesSheet";
 import { useAuth } from "@/lib/auth-context";
 import type { Observation } from "@/lib/api";
@@ -16,6 +19,7 @@ import {
   CONFIDENCE_LABELS,
   COUNT_LABELS,
 } from "@/lib/labels";
+import { toDatetimeLocal, type LatLng } from "@/lib/observation-draft";
 import {
   patchObservation,
   type ObservationChanges,
@@ -23,7 +27,15 @@ import {
 import { getKind } from "@/lib/sighting";
 import type { Species } from "@/lib/species";
 
-type SheetName = "species" | "count" | "confidence" | "notes" | null;
+type SheetName =
+  | "species"
+  | "count"
+  | "confidence"
+  | "notes"
+  | "category"
+  | "place"
+  | "when"
+  | null;
 
 // Estado del guardado, que se muestra bajo las filas
 type Status =
@@ -33,7 +45,11 @@ type Status =
   | { kind: "error"; retry: () => void };
 
 // Ficha de detalles del avistamiento (opción H). Cada respuesta se guarda al elegirla.
-export function ObservationDetails({ observation }: { observation: Observation }) {
+export function ObservationDetails({
+  observation,
+}: {
+  observation: Observation;
+}) {
   const { session } = useAuth();
   const [obs, setObs] = useState(observation);
   const [sheet, setSheet] = useState<SheetName>(null);
@@ -64,7 +80,11 @@ export function ObservationDetails({ observation }: { observation: Observation }
     try {
       const saved = await patchObservation(observation.id, changes, token);
       // El PATCH no devuelve el nombre de quien reporta: se conserva el que ya teníamos
-      setObs((prev) => ({ ...prev, ...saved, reporter_name: prev.reporter_name }));
+      setObs((prev) => ({
+        ...prev,
+        ...saved,
+        reporter_name: prev.reporter_name,
+      }));
       setStatus({ kind: "saved", note });
     } catch {
       setObs((prev) => ({ ...prev, ...before }));
@@ -76,7 +96,11 @@ export function ObservationDetails({ observation }: { observation: Observation }
     if (!species) {
       save(
         { species_id: null },
-        { species_id: null, species_common_name: null, species_scientific_name: null },
+        {
+          species_id: null,
+          species_common_name: null,
+          species_scientific_name: null,
+        },
       );
       return;
     }
@@ -112,6 +136,50 @@ export function ObservationDetails({ observation }: { observation: Observation }
     closeSheet();
   }
 
+  // Cambiar la categoría quita la especie: la especie elegida pertenece a una sola categoría
+  function chooseCategory(value: string) {
+    closeSheet();
+    if (value === obs.category) return;
+    const changes: ObservationChanges = { category: value };
+    const shown: Partial<Observation> = { category: value };
+    let note: string | undefined;
+    if (obs.species_id) {
+      changes.species_id = null;
+      shown.species_id = null;
+      shown.species_common_name = null;
+      shown.species_scientific_name = null;
+      note = "Quitamos la especie porque era de otra categoría.";
+    }
+    save(changes, shown, note);
+  }
+
+  function savePlace(position: LatLng, locationName: string) {
+    const values = {
+      latitude: position.lat,
+      longitude: position.lng,
+      location_name: locationName || null,
+    };
+    save(values, values);
+    closeSheet();
+  }
+
+  function saveWhen(local: string) {
+    // Si no cambió, no se guarda (así no se pierden los segundos de la hora original)
+    if (local === toDatetimeLocal(new Date(obs.observed_at))) {
+      closeSheet();
+      return;
+    }
+    const iso = new Date(local).toISOString();
+    save({ observed_at: iso }, { observed_at: iso });
+    closeSheet();
+  }
+
+  function toggleAlert(next: boolean) {
+    save({ is_alert: next }, { is_alert: next });
+  }
+
+  // Qué hay respondido
+
   // Qué hay respondido
   const hasSpecies = obs.species_id !== null;
   const notesText = [obs.behavior, obs.notes].filter(Boolean).join(" · ");
@@ -136,7 +204,17 @@ export function ObservationDetails({ observation }: { observation: Observation }
 
   const photoUrl = obs.media[0]?.url ?? null;
   const categoryLabel = obs.category ? CATEGORY_LABELS[obs.category] : null;
-  const subtitle = [obs.location_name, categoryLabel].filter(Boolean).join(" · ");
+  const subtitle = [obs.location_name, categoryLabel]
+    .filter(Boolean)
+    .join(" · ");
+  // "29 dic 2026, 14:05"
+  const whenText = new Date(obs.observed_at).toLocaleString("es-CL", {
+    day: "numeric",
+    month: "short",
+    year: "numeric",
+    hour: "2-digit",
+    minute: "2-digit",
+  });
 
   return (
     <div className="flex flex-1 flex-col">
@@ -211,7 +289,8 @@ export function ObservationDetails({ observation }: { observation: Observation }
               hint="Primero elige la especie"
               value={
                 hasSpecies
-                  ? (CONFIDENCE_LABELS[obs.confidence_level] ?? obs.confidence_level)
+                  ? (CONFIDENCE_LABELS[obs.confidence_level] ??
+                    obs.confidence_level)
                   : null
               }
               disabled={!hasSpecies}
@@ -224,26 +303,62 @@ export function ObservationDetails({ observation }: { observation: Observation }
               onClick={() => setSheet("notes")}
             />
           </ul>
+        </section>
 
-          {/* Estado del guardado */}
-          <div aria-live="polite" className="mt-3 min-h-5 text-[13px] text-muted">
-            {status.kind === "saving" && "Guardando…"}
-            {status.kind === "saved" &&
-              (status.note ? `Guardado. ${status.note}` : "Guardado")}
-            {status.kind === "error" && (
-              <span className="text-ink">
-                No se pudo guardar.{" "}
-                <button
-                  type="button"
-                  onClick={status.retry}
-                  className="font-semibold underline"
-                >
-                  Reintentar
-                </button>
-              </span>
-            )}
+        <section className="flex flex-col">
+          <h2 className="font-display text-xl font-bold tracking-tight text-ink">
+            Datos del avistamiento
+          </h2>
+
+          <ul className="mt-2 border-t border-hairline">
+            <DetailRow
+              title="Categoría"
+              hint=""
+              value={categoryLabel ?? "Sin categoría"}
+              icon={
+                <CategoryIcon category={obs.category ?? "otro"} size={20} />
+              }
+              onClick={() => setSheet("category")}
+            />
+            <DetailRow
+              title="Lugar"
+              hint=""
+              value={obs.location_name ?? "Marcado en el mapa"}
+              icon={<PinIcon size={20} />}
+              onClick={() => setSheet("place")}
+            />
+            <DetailRow
+              title="Fecha y hora"
+              hint=""
+              value={whenText}
+              icon={<ClockIcon size={20} />}
+              onClick={() => setSheet("when")}
+            />
+          </ul>
+
+          <div className="mt-4">
+            <AlertSwitch checked={obs.is_alert} onChange={toggleAlert} />
           </div>
         </section>
+
+        {/* Estado del guardado */}
+        <div aria-live="polite" className="min-h-5 text-[13px] text-muted">
+          {status.kind === "saving" && "Guardando…"}
+          {status.kind === "saved" &&
+            (status.note ? `Guardado. ${status.note}` : "Guardado")}
+          {status.kind === "error" && (
+            <span className="text-ink">
+              No se pudo guardar.{" "}
+              <button
+                type="button"
+                onClick={status.retry}
+                className="font-semibold underline"
+              >
+                Reintentar
+              </button>
+            </span>
+          )}
+        </div>
       </div>
 
       {/* Botón pegado abajo */}
@@ -323,6 +438,46 @@ export function ObservationDetails({ observation }: { observation: Observation }
           onSave={saveNotes}
         />
       </AnswerSheet>
+
+      <AnswerSheet
+        open={sheet === "category"}
+        title="Categoría"
+        onClose={closeSheet}
+      >
+        {obs.species_id && (
+          <p className="border-b border-hairline px-4 py-3 text-[13px] leading-4 text-muted">
+            Si cambias la categoría, se quita la especie elegida.
+          </p>
+        )}
+        <ul>
+          {Object.entries(CATEGORY_LABELS).map(([value, label]) => (
+            <li key={value} className="border-b border-hairline">
+              <OptionButton
+                label={label}
+                icon={<CategoryIcon category={value} size={22} />}
+                active={obs.category === value}
+                onClick={() => chooseCategory(value)}
+              />
+            </li>
+          ))}
+        </ul>
+      </AnswerSheet>
+
+      <AnswerSheet open={sheet === "place"} title="Lugar" onClose={closeSheet}>
+        <PlaceForm
+          position={{ lat: obs.latitude, lng: obs.longitude }}
+          locationName={obs.location_name}
+          onSave={savePlace}
+        />
+      </AnswerSheet>
+
+      <AnswerSheet
+        open={sheet === "when"}
+        title="Fecha y hora"
+        onClose={closeSheet}
+      >
+        <WhenForm observedAt={obs.observed_at} onSave={saveWhen} />
+      </AnswerSheet>
     </div>
   );
 }
@@ -331,11 +486,13 @@ export function ObservationDetails({ observation }: { observation: Observation }
 function OptionButton({
   label,
   hint,
+  icon,
   active,
   onClick,
 }: {
   label: string;
   hint?: string;
+  icon?: ReactNode;
   active: boolean;
   onClick: () => void;
 }) {
@@ -348,6 +505,7 @@ function OptionButton({
         active ? "bg-surface-alt" : ""
       }`}
     >
+      {icon && <span className="flex-shrink-0 text-accent">{icon}</span>}
       <span className="flex min-w-0 flex-1 flex-col">
         <span className="text-[15px] font-semibold text-ink">{label}</span>
         {hint && <span className="text-[13px] text-muted">{hint}</span>}
@@ -384,7 +542,8 @@ function NotesForm({
     >
       <label className="flex flex-col gap-2">
         <span className="text-sm font-semibold text-ink">
-          Comportamiento <span className="font-normal text-muted">(opcional)</span>
+          Comportamiento{" "}
+          <span className="font-normal text-muted">(opcional)</span>
         </span>
         <input
           type="text"
@@ -411,6 +570,55 @@ function NotesForm({
       <button
         type="submit"
         className="h-12 rounded-[10px] bg-ink text-[15px] font-semibold text-surface"
+      >
+        Guardar
+      </button>
+    </form>
+  );
+}
+
+// Fecha y hora: se guarda al tocar "Guardar". No se puede elegir el futuro.
+function WhenForm({
+  observedAt,
+  onSave,
+}: {
+  observedAt: string;
+  onSave: (local: string) => void;
+}) {
+  const [value, setValue] = useState(() => toDatetimeLocal(new Date(observedAt)));
+  // Límite: el momento en que se abre la hoja
+  const [max] = useState(() => toDatetimeLocal(new Date()));
+  const inFuture = value > max; // ambos son "AAAA-MM-DDTHH:mm": se comparan como texto
+
+  return (
+    <form
+      onSubmit={(e) => {
+        e.preventDefault();
+        if (value && !inFuture) onSave(value);
+      }}
+      className="flex flex-col gap-4 p-4"
+    >
+      <label className="flex flex-col gap-2">
+        <span className="text-sm font-semibold text-ink">
+          Cuándo lo viste
+        </span>
+        <input
+          type="datetime-local"
+          max={max}
+          value={value}
+          onChange={(e) => setValue(e.target.value)}
+          className="h-12 w-full rounded-[10px] border border-faint bg-white px-3.5 text-[15px] text-ink"
+        />
+      </label>
+      {inFuture && (
+        <p role="status" className="text-[13px] font-semibold text-alert-text">
+          La fecha no puede ser futura.
+        </p>
+      )}
+      <button
+        type="submit"
+        disabled={!value || inFuture}
+        className="h-12 rounded-[10px] bg-ink text-[15px] font-semibold text-surface disabled:opacity-50"
       >
         Guardar
       </button>
