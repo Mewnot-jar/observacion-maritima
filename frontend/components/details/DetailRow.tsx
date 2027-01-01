@@ -1,0 +1,52 @@
+import { CheckIcon } from "@/components/Icons";
+
+// Una fila de la ficha: título, su respuesta (o una pista si falta) y "Agregar" o "Cambiar"
+export function DetailRow({
+  title,
+  hint,
+  value,
+  disabled = false,
+  onClick,
+}: {
+  title: string;
+  hint: string; // se muestra mientras no hay respuesta
+  value: string | null; // null = sin responder
+  disabled?: boolean; // la fila depende de otra respuesta
+  onClick: () => void;
+}) {
+  const answered = value !== null;
+  return (
+    <li className="border-b border-hairline">
+      <button
+        type="button"
+        onClick={onClick}
+        disabled={disabled}
+        className="flex min-h-14 w-full items-center gap-3 py-2 text-left disabled:opacity-50"
+      >
+        {/* Check si ya se respondió; círculo vacío si falta */}
+        <span className="flex h-5 w-5 flex-shrink-0 items-center justify-center text-accent">
+          {answered ? (
+            <CheckIcon size={18} />
+          ) : (
+            <span className="h-4 w-4 rounded-full border border-faint" />
+          )}
+        </span>
+        <span className="flex min-w-0 flex-1 flex-col">
+          <span className="text-[15px] font-semibold text-ink">{title}</span>
+          <span
+            className={`truncate text-[13px] leading-4 ${
+              answered ? "text-ink" : "text-muted"
+            }`}
+          >
+            {value ?? hint}
+          </span>
+        </span>
+        {!disabled && (
+          <span className="flex-shrink-0 text-sm font-semibold text-ink underline">
+            {answered ? "Cambiar" : "Agregar"}
+          </span>
+        )}
+      </button>
+    </li>
+  );
+}

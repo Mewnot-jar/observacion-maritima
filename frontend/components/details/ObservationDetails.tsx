@@ -1,0 +1,419 @@
+"use client";
+
+import { useState } from "react";
+import Link from "next/link";
+import { CheckIcon } from "@/components/Icons";
+import { SightingSymbol } from "@/components/SightingSymbol";
+import { AnswerSheet } from "@/components/details/AnswerSheet";
+import { DetailRow } from "@/components/details/DetailRow";
+import { SpeciesSheet } from "@/components/details/SpeciesSheet";
+import { useAuth } from "@/lib/auth-context";
+import type { Observation } from "@/lib/api";
+import { timeAgo } from "@/lib/format";
+import {
+  CATEGORY_LABELS,
+  CONFIDENCE_HINTS,
+  CONFIDENCE_LABELS,
+  COUNT_LABELS,
+} from "@/lib/labels";
+import {
+  patchObservation,
+  type ObservationChanges,
+} from "@/lib/observation-patch";
+import { getKind } from "@/lib/sighting";
+import type { Species } from "@/lib/species";
+
+type SheetName = "species" | "count" | "confidence" | "notes" | null;
+
+// Estado del guardado, que se muestra bajo las filas
+type Status =
+  | { kind: "idle" }
+  | { kind: "saving" }
+  | { kind: "saved"; note?: string }
+  | { kind: "error"; retry: () => void };
+
+// Ficha de detalles del avistamiento (opción H). Cada respuesta se guarda al elegirla.
+export function ObservationDetails({ observation }: { observation: Observation }) {
+  const { session } = useAuth();
+  const [obs, setObs] = useState(observation);
+  const [sheet, setSheet] = useState<SheetName>(null);
+  const [status, setStatus] = useState<Status>({ kind: "idle" });
+
+  const closeSheet = () => setSheet(null);
+
+  // Guarda un cambio. "shown" es lo que se ve al tiro en pantalla; si el servidor
+  // lo rechaza, se deshace y aparece "Reintentar".
+  async function save(
+    changes: ObservationChanges,
+    shown: Partial<Observation>,
+    note?: string,
+  ) {
+    const token = session?.access_token;
+    if (!token) {
+      setStatus({ kind: "error", retry: () => save(changes, shown, note) });
+      return;
+    }
+
+    // Valores de antes de los campos que cambian, por si hay que deshacer
+    const before = Object.fromEntries(
+      Object.keys(shown).map((key) => [key, obs[key as keyof Observation]]),
+    ) as Partial<Observation>;
+
+    setObs((prev) => ({ ...prev, ...shown }));
+    setStatus({ kind: "saving" });
+    try {
+      const saved = await patchObservation(observation.id, changes, token);
+      // El PATCH no devuelve el nombre de quien reporta: se conserva el que ya teníamos
+      setObs((prev) => ({ ...prev, ...saved, reporter_name: prev.reporter_name }));
+      setStatus({ kind: "saved", note });
+    } catch {
+      setObs((prev) => ({ ...prev, ...before }));
+      setStatus({ kind: "error", retry: () => save(changes, shown, note) });
+    }
+  }
+
+  function chooseSpecies(species: Species | null) {
+    if (!species) {
+      save(
+        { species_id: null },
+        { species_id: null, species_common_name: null, species_scientific_name: null },
+      );
+      return;
+    }
+    const changes: ObservationChanges = { species_id: species.id };
+    const shown: Partial<Observation> = {
+      species_id: species.id,
+      species_common_name: species.common_name,
+      species_scientific_name: species.scientific_name,
+    };
+    let note: string | undefined;
+    // Si la especie es de otra categoría, el avistamiento pasa a esa categoría
+    if (species.category !== obs.category) {
+      changes.category = species.category;
+      shown.category = species.category;
+      note = `Cambiamos la categoría a ${CATEGORY_LABELS[species.category] ?? species.category}.`;
+    }
+    save(changes, shown, note);
+  }
+
+  function chooseCount(value: string | null) {
+    save({ individual_count: value }, { individual_count: value });
+    closeSheet();
+  }
+
+  function chooseConfidence(value: string) {
+    save({ confidence_level: value }, { confidence_level: value });
+    closeSheet();
+  }
+
+  function saveNotes(behavior: string, notes: string) {
+    const values = { behavior: behavior || null, notes: notes || null };
+    save(values, values);
+    closeSheet();
+  }
+
+  // Qué hay respondido
+  const hasSpecies = obs.species_id !== null;
+  const notesText = [obs.behavior, obs.notes].filter(Boolean).join(" · ");
+  const answered = [
+    hasSpecies,
+    obs.individual_count !== null,
+    hasSpecies, // "Qué tan seguro": solo tiene sentido con una especie elegida
+    notesText !== "",
+  ].filter(Boolean).length;
+
+  // La especie elegida hoy, para marcarla en la hoja
+  const selectedSpecies: Species | null =
+    obs.species_id && obs.species_common_name
+      ? {
+          id: obs.species_id,
+          common_name: obs.species_common_name,
+          scientific_name: obs.species_scientific_name,
+          category: obs.category ?? "otro",
+          aliases: [],
+        }
+      : null;
+
+  const photoUrl = obs.media[0]?.url ?? null;
+  const categoryLabel = obs.category ? CATEGORY_LABELS[obs.category] : null;
+  const subtitle = [obs.location_name, categoryLabel].filter(Boolean).join(" · ");
+
+  return (
+    <div className="flex flex-1 flex-col">
+      <div className="flex flex-1 flex-col gap-4 px-5 pb-6 pt-3 lg:px-0">
+        {/* Resumen: cómo se ve el avistamiento en el feed */}
+        <div className="overflow-hidden rounded-2xl border border-ink bg-white">
+          {photoUrl && (
+            // eslint-disable-next-line @next/next/no-img-element
+            <img
+              src={photoUrl}
+              alt="Foto del avistamiento"
+              className="h-[120px] w-full object-cover"
+            />
+          )}
+          <div className="flex items-center gap-3 px-3.5 py-2.5">
+            <SightingSymbol kind={getKind(obs)} size={30} />
+            <div className="min-w-0 flex-1">
+              <p className="truncate text-[15px] font-semibold text-ink">
+                {obs.species_common_name ?? "Sin identificar"}
+              </p>
+              {obs.species_scientific_name && (
+                <p className="truncate font-latin text-xs italic text-muted">
+                  {obs.species_scientific_name}
+                </p>
+              )}
+              {subtitle && (
+                <p className="truncate text-[13px] text-muted">{subtitle}</p>
+              )}
+            </div>
+            <span className="flex-shrink-0 text-xs text-muted">
+              {timeAgo(obs.observed_at)}
+            </span>
+          </div>
+        </div>
+
+        <section className="flex flex-col">
+          <div className="flex items-start justify-between gap-2">
+            <div className="flex flex-col gap-0.5">
+              <h2 className="font-display text-xl font-bold tracking-tight text-ink">
+                {answered === 4 ? "Lo que sabes" : "Suma lo que sepas"}
+              </h2>
+              {answered < 4 && (
+                <p className="text-[13px] leading-4 text-muted">
+                  Ya está en el feed. Se guarda al elegir.
+                </p>
+              )}
+            </div>
+            <span className="flex-shrink-0 rounded-full border border-ink px-2.5 py-1 text-xs font-semibold text-ink">
+              {answered} de 4
+            </span>
+          </div>
+
+          <ul className="mt-2 border-t border-hairline">
+            <DetailRow
+              title="Especie"
+              hint="Si sabes cuál es"
+              value={obs.species_common_name}
+              onClick={() => setSheet("species")}
+            />
+            <DetailRow
+              title="Cantidad de individuos"
+              hint="1, 2-5, 6-20 o más de 20"
+              value={
+                obs.individual_count
+                  ? (COUNT_LABELS[obs.individual_count] ?? obs.individual_count)
+                  : null
+              }
+              onClick={() => setSheet("count")}
+            />
+            <DetailRow
+              title="Qué tan seguro estás"
+              hint="Primero elige la especie"
+              value={
+                hasSpecies
+                  ? (CONFIDENCE_LABELS[obs.confidence_level] ?? obs.confidence_level)
+                  : null
+              }
+              disabled={!hasSpecies}
+              onClick={() => setSheet("confidence")}
+            />
+            <DetailRow
+              title="Comportamiento y notas"
+              hint="Qué estaba haciendo el animal"
+              value={notesText || null}
+              onClick={() => setSheet("notes")}
+            />
+          </ul>
+
+          {/* Estado del guardado */}
+          <div aria-live="polite" className="mt-3 min-h-5 text-[13px] text-muted">
+            {status.kind === "saving" && "Guardando…"}
+            {status.kind === "saved" &&
+              (status.note ? `Guardado. ${status.note}` : "Guardado")}
+            {status.kind === "error" && (
+              <span className="text-ink">
+                No se pudo guardar.{" "}
+                <button
+                  type="button"
+                  onClick={status.retry}
+                  className="font-semibold underline"
+                >
+                  Reintentar
+                </button>
+              </span>
+            )}
+          </div>
+        </section>
+      </div>
+
+      {/* Botón pegado abajo */}
+      <div className="sticky bottom-0 border-t border-hairline bg-surface px-5 pb-5 pt-3 lg:border-0 lg:px-0 lg:pb-8">
+        <Link
+          href={`/observaciones/${obs.id}`}
+          className="flex h-[52px] items-center justify-center rounded-xl bg-ink text-base font-semibold text-surface"
+        >
+          Listo
+        </Link>
+      </div>
+
+      <SpeciesSheet
+        open={sheet === "species"}
+        onClose={closeSheet}
+        category={obs.category}
+        selected={selectedSpecies}
+        onSelect={chooseSpecies}
+      />
+
+      <AnswerSheet
+        open={sheet === "count"}
+        title="Cantidad de individuos"
+        onClose={closeSheet}
+      >
+        <ul>
+          {Object.entries(COUNT_LABELS).map(([value, label]) => (
+            <li key={value} className="border-b border-hairline">
+              <OptionButton
+                label={label}
+                active={obs.individual_count === value}
+                onClick={() => chooseCount(value)}
+              />
+            </li>
+          ))}
+        </ul>
+        {obs.individual_count !== null && (
+          <div className="p-4">
+            <button
+              type="button"
+              onClick={() => chooseCount(null)}
+              className="h-12 w-full rounded-[10px] border border-ink text-[15px] font-semibold text-ink"
+            >
+              Quitar respuesta
+            </button>
+          </div>
+        )}
+      </AnswerSheet>
+
+      <AnswerSheet
+        open={sheet === "confidence"}
+        title="Qué tan seguro estás"
+        onClose={closeSheet}
+      >
+        <ul>
+          {Object.entries(CONFIDENCE_LABELS).map(([value, label]) => (
+            <li key={value} className="border-b border-hairline">
+              <OptionButton
+                label={label}
+                hint={CONFIDENCE_HINTS[value]}
+                active={obs.confidence_level === value}
+                onClick={() => chooseConfidence(value)}
+              />
+            </li>
+          ))}
+        </ul>
+      </AnswerSheet>
+
+      <AnswerSheet
+        open={sheet === "notes"}
+        title="Comportamiento y notas"
+        onClose={closeSheet}
+      >
+        <NotesForm
+          behavior={obs.behavior}
+          notes={obs.notes}
+          onSave={saveNotes}
+        />
+      </AnswerSheet>
+    </div>
+  );
+}
+
+// Una opción de las hojas de respuesta
+function OptionButton({
+  label,
+  hint,
+  active,
+  onClick,
+}: {
+  label: string;
+  hint?: string;
+  active: boolean;
+  onClick: () => void;
+}) {
+  return (
+    <button
+      type="button"
+      aria-pressed={active}
+      onClick={onClick}
+      className={`flex min-h-[56px] w-full items-center gap-3 px-4 py-2 text-left hover:bg-surface-alt ${
+        active ? "bg-surface-alt" : ""
+      }`}
+    >
+      <span className="flex min-w-0 flex-1 flex-col">
+        <span className="text-[15px] font-semibold text-ink">{label}</span>
+        {hint && <span className="text-[13px] text-muted">{hint}</span>}
+      </span>
+      {active && (
+        <span className="flex-shrink-0 text-accent">
+          <CheckIcon size={20} />
+        </span>
+      )}
+    </button>
+  );
+}
+
+// Campos de texto: se guardan juntos al tocar "Guardar"
+function NotesForm({
+  behavior,
+  notes,
+  onSave,
+}: {
+  behavior: string | null;
+  notes: string | null;
+  onSave: (behavior: string, notes: string) => void;
+}) {
+  const [behaviorText, setBehaviorText] = useState(behavior ?? "");
+  const [notesText, setNotesText] = useState(notes ?? "");
+
+  return (
+    <form
+      onSubmit={(e) => {
+        e.preventDefault();
+        onSave(behaviorText.trim(), notesText.trim());
+      }}
+      className="flex flex-col gap-4 p-4"
+    >
+      <label className="flex flex-col gap-2">
+        <span className="text-sm font-semibold text-ink">
+          Comportamiento <span className="font-normal text-muted">(opcional)</span>
+        </span>
+        <input
+          type="text"
+          maxLength={200}
+          placeholder="Ej: alimentándose, en reposo, migrando…"
+          value={behaviorText}
+          onChange={(e) => setBehaviorText(e.target.value)}
+          className="h-12 w-full rounded-[10px] border border-faint bg-white px-3.5 text-[15px] text-ink placeholder:text-faint"
+        />
+      </label>
+      <label className="flex flex-col gap-2">
+        <span className="text-sm font-semibold text-ink">
+          Notas <span className="font-normal text-muted">(opcional)</span>
+        </span>
+        <textarea
+          rows={4}
+          maxLength={1000}
+          placeholder="Cuéntanos algo más sobre lo que viste…"
+          value={notesText}
+          onChange={(e) => setNotesText(e.target.value)}
+          className="w-full resize-none rounded-[10px] border border-faint bg-white px-3.5 py-3 text-[15px] text-ink placeholder:text-faint"
+        />
+      </label>
+      <button
+        type="submit"
+        className="h-12 rounded-[10px] bg-ink text-[15px] font-semibold text-surface"
+      >
+        Guardar
+      </button>
+    </form>
+  );
+}

@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react";
 import { useParams, useRouter } from "next/navigation";
 import { useAuth } from "@/lib/auth-context";
-import { ObservationForm } from "@/components/ObservationForm";
+import { ObservationDetails } from "@/components/details/ObservationDetails";
 import type { Observation } from "@/lib/api";
 import Link from "next/link";
 import { BackIcon } from "@/components/Icons";
@@ -83,7 +83,7 @@ export default function EditarObservacionPage() {
   if (authLoading || !observation) {
     return (
       <FormPageSkeleton
-        title="Editar observación"
+        title="Detalles del avistamiento"
         backHref="/perfil"
         backLabel="Volver a mi perfil"
       />
@@ -102,14 +102,11 @@ export default function EditarObservacionPage() {
           <BackIcon />
         </Link>
         <h1 className="flex-1 text-center text-[15px] font-semibold text-ink">
-          Editar observación
+          Detalles del avistamiento
         </h1>
         <span className="w-11 flex-shrink-0" aria-hidden="true" />
       </header>
-
-      <div className="px-5 pt-5 lg:px-0 lg:pb-10">
-        <ObservationForm mode="edit" observation={observation} />
-      </div>
+      <ObservationDetails observation={observation} />
     </div>
   );
 }
